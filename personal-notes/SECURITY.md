@@ -22,7 +22,7 @@ This file is a **local design record** for the MVP production build. It is not a
 | No login | No accounts, passwords, cookies, or identity provider were added. |
 | Compliance claim | **None.** This checklist does not claim GDPR/SOC2/HIPAA or similar compliance. |
 | Id / timestamp bounds (SEC-001) | `id` 1–80 after trim; timestamps strict UTC `YYYY-MM-DDTHH:mm:ss[.sss]Z` length ≤ 30; applied via `validateNote` on parse and `loadLibrary`. |
-| Export parse bounds (SEC-003) | Refuse text over 32 MiB before `JSON.parse`; max 5000 notes; max 32M code-unit sum of id+title+body+category; key allowlists; fail-closed. Import UI remains gated. |
+| Export parse bounds (SEC-003) | Refuse text over 32 MiB before `JSON.parse`; max 5000 notes; max 32M code-unit sum of id+title+body+category; key allowlists; fail-closed. Import UI (B9) reuses the same `parseExport` caps before confirm → `replaceLibrary`. Import security re-verify is not claimed here. |
 
 ## Dependency audit (SEC-007)
 

@@ -13,8 +13,8 @@
 | Complexity used | small (approved PRD, requirements, architecture, and plan) |
 | Project-card label | enterprise (metadata mismatch; do not widen scope) |
 | Stack | TypeScript, React 18, Vite, IndexedDB, Vitest, Testing Library, fake-indexeddb, plain CSS |
-| MVP stop | End of batch B8 (tasks T-001 through T-015). Do not start B9. |
-| Target app status | MVP B1–B8 implemented under `personal-notes/`. Stage 7 SEC remediation on branch `cursor/sec-remediation-001-003-d4f2` (Coding Specialist). Local evidence for Coding only; **not** Test/Security/Release clearance. Import UI (B9) not started. |
+| MVP stop | End of batch B8 (tasks T-001 through T-015). B9 Import approved and implemented on Coding branch. |
+| Target app status | MVP B1–B8 on `main`. B9 / T-016 Import UI implemented (`IMPORT_ENABLED = true`) under `personal-notes/`. Local Coding evidence only; **not** Test/Security/Release clearance for the Import-enabled build. |
 
 ### Implementation notes (Coding)
 
@@ -28,8 +28,8 @@
 | B6 | Implemented | delete/category/search/pin/Recent/export/failure UI |
 | B7 | Implemented | multi-tab notice + named controls / dialog Escape |
 | B8 | Implemented | Must AC UI tests, `SECURITY.md`, `README.md`, production CSP meta |
-| B9 | Not started | Import UI gated (`IMPORT_ENABLED = false`) |
-| SEC rem | Implemented (Coding) | SEC-001 id 1–80 + UTC ≤30; SEC-003 32 MiB/5000/32M; SEC-005 preview CSP+XFO; SEC-006–008 docs/audit. `npm test` **85**; typecheck/build 0. **Security not cleared.** |
+| B9 | Implemented (Coding) | `IMPORT_ENABLED = true`; file picker → `parseExport` (SEC-003 retained) → ConfirmDialog → `replaceLibrary`; UI tests AC-027/028/029 + EC-022/027. Local: typecheck 0; vitest **93**; build 0. **Not** Test/Security clearance. |
+| SEC rem | Implemented (Coding) | SEC-001 id 1–80 + UTC ≤30; SEC-003 32 MiB/5000/32M; SEC-005 preview CSP+XFO; SEC-006–008 docs/audit. MVP Security cleared Stage 7 v2.1; Import-enabled build needs re-verify. |
 
 Revision applied to the previously approved coding specification:
 
@@ -42,9 +42,9 @@ Nothing in this specification was built, run, hosted, or measured.
 
 Cursor builds a local single-page workspace Venky opens at `http://127.0.0.1`. IndexedDB database `personal-notes` is the system of record. The owner can create, edit, delete, categorize, search, pin, and review recent notes, and can download `personal-notes-export.json` (`format_version` 1). There is no account, no notes HTTP API, no telemetry, and no cloud sync.
 
-`parseExport` and `replaceLibrary` exist and are unit-tested in the MVP so the schema and the replace transaction are real. The Import control stays hidden (`IMPORT_ENABLED = false`) until batch B9 is explicitly approved.
+`parseExport` and `replaceLibrary` exist and are unit-tested in the MVP so the schema and the replace transaction are real. Batch B9 enables the Import control (`IMPORT_ENABLED = true`) after owner approval.
 
-Stop after B8. Do not build rich text, Markdown, accounts, sync, sharing, attachments, or a second service.
+Do not build rich text, Markdown, accounts, sync, sharing, attachments, merge-import, or a second service.
 
 ## 2. Repository structure
 
@@ -295,15 +295,15 @@ After each successful commit, call `notifyLibraryChanged()`. `QuotaExceededError
 
 ## 6. UI behavior
 
-One screen. No router. No login. `src/config.ts` exports `IMPORT_ENABLED = false` for the MVP. When false, render no Import control.
+One screen. No router. No login. `src/config.ts` exports `IMPORT_ENABLED = true` for B9. When false, render no Import control.
 
 | Region | Contents |
 | --- | --- |
-| Toolbar | Search, category select (All plus distinct labels), Library / Recent, New, Export. Import omitted while `IMPORT_ENABLED` is false. |
+| Toolbar | Search, category select (All plus distinct labels), Library / Recent, New, Export, Import (file picker when `IMPORT_ENABLED` is true). |
 | List | Title, category or the text Uncategorized, pin marker, `updated_at`. Bodies stay out of the row. |
 | Editor | Title, plain-text body (`textarea`), one category field, Pin, Save. Delete only for a saved note. |
-| Dialogs | Delete confirm, discard unsaved title/body/category, reset local library. Import replace dialog is not mounted in the MVP. |
-| Banners | Validation, write failure, unreadable local data, no-results, and “a newer save exists in another tab.” |
+| Dialogs | Delete confirm, discard unsaved title/body/category, reset local library, import replace confirm. |
+| Banners | Validation, write failure, unreadable local data, no-results, import parse/replace error, and “a newer save exists in another tab.” |
 
 Session state (open draft, dirty flag, query, category filter, Library vs Recent) may reset on reload. The library reloads from IndexedDB.
 
@@ -481,19 +481,20 @@ Stop when:
 
 **MVP stop.** Do not continue into B9 unless the owner explicitly approves FEAT-020 / T-016.
 
-### B9 — Import and replace (T-016) — not in the MVP
+### B9 — Import and replace (T-016) — owner-approved
 
-Depends on: B3, B4, and an explicit approval after B8.
+Depends on: B3, B4, and explicit approval after B8 (met).
 
-Files: `src/config.ts`, `src/ui/Toolbar.tsx`, `src/ui/ConfirmDialog.tsx`, `src/ui/Workspace.tsx`, `src/ui/Workspace.test.tsx`.
+Files: `src/config.ts`, `src/ui/Toolbar.tsx`, `src/ui/ConfirmDialog.tsx`, `src/ui/Workspace.tsx`, `src/ui/Workspace.test.tsx`, `README.md`.
 
-Do only after approval:
+Do (implemented by Coding):
 
 - Set `IMPORT_ENABLED` true.
-- File input, `parseExport`, confirm, then `replaceLibrary`. Cancel calls nothing. Invalid file or failed transaction leaves current notes and shows an error. A valid empty `notes` array replaces the library with nothing only after confirm.
-- Tests named AC-027, AC-028, AC-029.
+- File input, `parseExport` (keep SEC-003 caps), confirm, then `replaceLibrary`. Cancel calls nothing. Invalid file or failed transaction leaves current notes and shows an error. A valid empty `notes` array replaces the library with nothing only after confirm. Confirmed import discards dirty draft (EC-027); clear missing selection.
+- Tests named AC-027, AC-028, AC-029 (+ EC-022 / EC-027).
+- Update run notes: Import available.
 
-Stop when those tests are in the suite and `npm run typecheck` and `npm test` complete.
+Stop when those tests are in the suite and `npm run typecheck` and `npm test` complete. Coding local evidence is **not** Test/Security/Release clearance.
 
 Do not schedule FEAT-021 or FEAT-022.
 
@@ -618,4 +619,4 @@ Cursor maps tests to these ids. A listed test title is the evidence to write. Th
 
 This specification was revised from the approved coding plan using reviewer findings REV-001 and REV-002, and from the approved PRD, requirements, architecture, and project plan.
 
-**Coding update:** MVP application code for B1–B8 now exists under `personal-notes/`. Local verification commands were run by the Coding Specialist (typecheck, vitest 70 passing, vite build with CSP). That is **not** a claim that the formal Test stage passed, that Security cleared the app, or that the product is deployed. B9 Import UI was not implemented. `implemented_target_app` for MVP Must scope = true (local); production release = false.
+**Coding update:** MVP B1–B8 exists under `personal-notes/` (merged). B9 / T-016 Import UI is implemented on the Coding branch (`IMPORT_ENABLED = true`; AC-027–029 UI tests). Local typecheck/test/build evidence is Coding-only — **not** formal Test, Security, or Release clearance for the Import-enabled build. No merge-import. `implemented_target_app` for Import UI = true (local Coding); Import Test/Security/Release = false.

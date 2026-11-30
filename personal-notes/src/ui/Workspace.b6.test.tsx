@@ -21,12 +21,15 @@ describe("Workspace B6 organize find export", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps Import hidden while IMPORT_ENABLED is false", async () => {
-    expect(IMPORT_ENABLED).toBe(false);
+  it("shows Import when IMPORT_ENABLED is true (B9)", async () => {
+    expect(IMPORT_ENABLED).toBe(true);
     const repository = createIndexedDbNotesRepository();
     render(<Workspace repository={repository} />);
     await screen.findByRole("button", { name: /^Export$/i });
-    expect(screen.queryByRole("button", { name: /^Import$/i })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /^Import$/i })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Import file$/i)).toBeInTheDocument();
   });
 
   it("AC-006 / AC-007 delete confirm removes; cancel leaves note", async () => {

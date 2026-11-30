@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildExport } from "../domain/exportDocument";
+import { buildExport, parseExport } from "../domain/exportDocument";
 import type { Note } from "../domain/note";
 import { categoryLabels, selectVisible } from "../domain/query";
 import { ValidationError } from "../domain/validate";
@@ -29,7 +29,25 @@ type DialogState =
   | { kind: "none" }
   | { kind: "discard"; pending: PendingNav }
   | { kind: "delete"; noteId: string }
-  | { kind: "reset" };
+  | { kind: "reset" }
+  | { kind: "import"; notes: Note[] };
+
+const IMPORT_FAILURE_MESSAGE =
+  "Could not import the file. The library was left unchanged.";
+
+/** Read UTF-8 text via FileReader (jsdom has no File.prototype.text). */
+function readFileAsText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      resolve(typeof reader.result === "string" ? reader.result : "");
+    };
+    reader.onerror = () => {
+      reject(reader.error ?? new Error("Failed to read file"));
+    };
+    reader.readAsText(file);
+  });
+}
 
 function categoryInputToValue(raw: string): string | null {
   const trimmed = raw.trim();
@@ -408,6 +426,86 @@ export function Workspace({ repository }: WorkspaceProps) {
     URL.revokeObjectURL(url);
   }, [session.loadError, session.notes, session.readableSubset.length]);
 
+  const handleImportFile = useCallback((file: File) => {
+    void (async () => {
+      try {
+        const text = await readFileAsText(file);
+        const parsed = parseExport(text);
+        if (!parsed.ok) {
+          setSession((prev) => ({
+            ...prev,
+            writeError: parsed.error || IMPORT_FAILURE_MESSAGE,
+          }));
+          return;
+        }
+        setSession((prev) => ({ ...prev, writeError: null }));
+        setDialog({ kind: "import", notes: parsed.notes });
+      } catch {
+        setSession((prev) => ({
+          ...prev,
+          writeError: IMPORT_FAILURE_MESSAGE,
+        }));
+      }
+    })();
+  }, []);
+
+  const confirmImport = useCallback(async () => {
+    if (dialog.kind !== "import") return;
+    const imported = dialog.notes;
+    setDialog({ kind: "none" });
+    writingRef.current = true;
+    try {
+      await repository.replaceLibrary(imported);
+      setSession((prev) => {
+        const priorId =
+          prev.editor.kind === "edit" ? prev.editor.noteId : null;
+        const stillPresent =
+          priorId !== null
+            ? imported.find((note) => note.id === priorId)
+            : undefined;
+        if (stillPresent) {
+          return {
+            ...prev,
+            notes: imported,
+            editor: { kind: "edit", noteId: stillPresent.id },
+            draftTitle: stillPresent.title,
+            draftBody: stillPresent.body,
+            draftCategory: stillPresent.category ?? "",
+            draftPinned: stillPresent.pinned,
+            dirty: false,
+            validationMessage: null,
+            writeError: null,
+            loadError: null,
+            readableSubset: [],
+            newerSaveNotice: false,
+          };
+        }
+        return {
+          ...prev,
+          notes: imported,
+          editor: { kind: "none" },
+          draftTitle: "",
+          draftBody: "",
+          draftCategory: "",
+          draftPinned: false,
+          dirty: false,
+          validationMessage: null,
+          writeError: null,
+          loadError: null,
+          readableSubset: [],
+          newerSaveNotice: false,
+        };
+      });
+    } catch {
+      setSession((prev) => ({
+        ...prev,
+        writeError: IMPORT_FAILURE_MESSAGE,
+      }));
+    } finally {
+      writingRef.current = false;
+    }
+  }, [dialog, repository]);
+
   if (!ready) {
     return (
       <div className="workspace loading" aria-busy="true">
@@ -432,6 +530,7 @@ export function Workspace({ repository }: WorkspaceProps) {
         onViewChange={(view) => setSession((prev) => ({ ...prev, view }))}
         onNew={() => requestNavigate({ type: "new" })}
         onExport={handleExport}
+        onImportFile={handleImportFile}
       />
       <Banners
         validationMessage={session.validationMessage}
@@ -532,6 +631,18 @@ export function Workspace({ repository }: WorkspaceProps) {
           confirmLabel="Reset"
           onConfirm={() => {
             void confirmReset();
+          }}
+          onCancel={() => setDialog({ kind: "none" })}
+        />
+      ) : null}
+
+      {dialog.kind === "import" ? (
+        <ConfirmDialog
+          title="Replace library"
+          message={`Import will replace all local notes with ${dialog.notes.length} note(s) from the file. This cannot be undone. Unsaved draft changes will be discarded.`}
+          confirmLabel="Replace"
+          onConfirm={() => {
+            void confirmImport();
           }}
           onCancel={() => setDialog({ kind: "none" })}
         />

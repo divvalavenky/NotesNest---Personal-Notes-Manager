@@ -76,7 +76,7 @@ _See architecture output._
 
 ## Missing upstream artifacts
 
-- None for export-only MVP. Test v1.2, Security v2.1, and Release v1.1 Stage 8 evaluation are present on `main` (export-only MVP ready for local ship). Import enablement: requirements.md **v1.2**, architecture.md **v1.2** (ADR-003 gate lifted), and project-plan.md **v1.2** staged; Coding B9 / T-016 approved to start; B9 UI not yet implemented.
+- None for export-only MVP. Test v1.2, Security v2.1, and Release v1.1 Stage 8 evaluation are present on `main` (export-only MVP ready for local ship). Import enablement: requirements/architecture/planning **v1.2** staged; Coding B9 / T-016 Import UI implemented locally — hand off to Review (Import Test/Security/Release not claimed).
 
 ## Unresolved conflicts
 

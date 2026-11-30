@@ -26,7 +26,7 @@ Not Started · In Progress · Blocked · Implemented · Testing · Failed · Ver
 | Coding | T-013 | MOD-UI | Verified | `Workspace.test.tsx` | Must AC titles | AC-001–026, 030–033 passed | — | — |
 | Coding | T-014 | MOD-HOST | Verified | `SECURITY.md`, CSP meta + preview headers | Security v2.1 curl preview | SEC-005 CSP + XFO on preview | — | — |
 | Coding | T-015 | MOD-HOST | Verified | `README.md` | Security v2.1 docs check | SEC-006/008 plaintext + preview-origin | — | — |
-| Coding | T-016 | MOD-UI | Not Started | — | — | — | — (gate lifted) | Coding B9 / WP-9: enable Import UI; AC-027–029 |
+| Coding | T-016 | MOD-UI | Implemented | `config.ts`, Toolbar/Workspace + tests, README | typecheck / test / build (Coding local) | AC-027/028/029 (+ EC-022/027) named | — | Review → Test → Security → Release |
 | Coding | SEC-001 | MOD-DOMAIN | Verified | `validate.ts` + tests | Security v2.1 probes | id 81/5000 reject; 1/80 pass; timestamp ≤30 | — | — |
 | Coding | SEC-003 | MOD-DOMAIN | Verified | `exportDocument.ts` + tests | Security v2.1 probes | 5001 reject; 5000 pass; 32 MiB / 32M sum | — | — |
 | Review | Stage 5 | — | Completed | `docs/blueprint/review-report.md` | code + local gates | review-report.md v1.0 / v1.1 rem | none blocking | Done |
@@ -35,7 +35,7 @@ Not Started · In Progress · Blocked · Implemented · Testing · Failed · Ver
 | Security | Stage 7 re-verify | — | Verified | security-assessment.md **v2.1** | typecheck + 87 + headers + probes | built_app_cleared **true**; SEC-001–008 closed | R-007 / NFR-004 residual | Done |
 | Release | Stage 8 readiness | — | Verified | release-plan.md **v1.1**; release-checklist.md | typecheck + **87** + build + preview CSP/XFO | **Ready for local ship**; prod deploy **false** | R-007 / NFR-004 residual; B9 gated | Owner local preview |
 
-Statuses **Verified** require Stage 6/Security/Release command evidence (not Coding-only green). Release v1.1: export-only MVP ready for local ship on `main`. Import (T-016 / B9) is **owner-approved + architecture-cleared + Planning-scheduled** — Coding may start WP-9; Import not yet Implemented.
+Statuses **Verified** require Stage 6/Security/Release command evidence (not Coding-only green). Release v1.1: export-only MVP ready for local ship on `main`. Import (T-016 / B9) is **Implemented (Coding local)** on `cursor/import-b9-enablement-1661` — next **Review**; Import Test/Security/Release not claimed.
 
 ## Sequence gates
 
@@ -60,3 +60,4 @@ Statuses **Verified** require Stage 6/Security/Release command evidence (not Cod
 - Security re-verify (2026-11-30 ~19:00 IST Asia/Calcutta): assessment **v2.1**; built_app_cleared **true**; Release may start. PR #5 later **merged** to `main` @ `a0a978c`.
 - Release Stage 8 (2026-11-30 ~19:03 IST Asia/Calcutta): on merged `main` — typecheck 0; vitest **87**; build 0; preview CSP+XFO; **Ready for local ship**. Production deploy **not** claimed. Branch `cursor/release-stage8-readiness-c038`.
 - Planning Import delta (2026-11-30 ~20:02 IST Asia/Calcutta): project-plan.md **v1.2** on branch `cursor/planning-import-enablement-2349` off `origin/main` @ `3b25b56` (requirements v1.2 + architecture v1.2); T-016 / FEAT-020 / M5 / B9 un-gated and sequenced (depends on Verified T-004/T-006/T-015); WP-9 handoff to Coding. Next: **Coding B9**.
+- Coding B9 (2026-11-30 IST Asia/Calcutta): branch `cursor/import-b9-enablement-1661` off `origin/main` (+ planning v1.2 cherry-pick); `IMPORT_ENABLED=true`; Import UI + AC-027/028/029 tests. Next: **Review**.

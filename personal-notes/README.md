@@ -40,7 +40,7 @@ Preview serves the production build at `http://127.0.0.1:4173`.
 
 Use **Export** to download `personal-notes-export.json` (`format` `personal-notes-export`, `format_version` 1). That file is the backup to copy. It is plaintext JSON.
 
-**Import is hidden** in the MVP (`IMPORT_ENABLED = false`). `parseExport` and `replaceLibrary` exist and are unit-tested; the Import control waits for an explicit B9 / FEAT-020 / T-016 approval.
+Use **Import** to choose a version-1 export file. After `parseExport` succeeds, a confirm dialog replaces the whole local library (`replaceLibrary` — not merge). Cancel leaves notes unchanged. Invalid files show an error and do not write. Confirmed import discards any unsaved draft. `IMPORT_ENABLED = true` (B9 / FEAT-020 / T-016).
 
 ## Stack
 

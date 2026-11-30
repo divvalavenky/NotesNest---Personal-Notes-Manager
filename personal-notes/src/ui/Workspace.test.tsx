@@ -334,7 +334,10 @@ describe("Workspace Must AC map (B8)", () => {
     await user.click(screen.getByRole("button", { name: /^Export$/i }));
     expect(createObjectURL).toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(IMPORT_ENABLED).toBe(false);
+    expect(IMPORT_ENABLED).toBe(true);
+    expect(
+      screen.getByRole("button", { name: /^Import$/i })
+    ).toBeInTheDocument();
   });
 
   it("AC-030 failed validation write leaves previous note", async () => {
@@ -439,3 +442,222 @@ describe("Workspace Must AC map (B8)", () => {
     expect(screen.getByLabelText(/^Body$/i)).toHaveValue("old draft");
   });
 });
+
+describe("Workspace Import UI (B9 / T-016)", () => {
+  beforeEach(() => {
+    resetIndexedDb();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  function exportDoc(notes: Array<Record<string, unknown>>) {
+    return JSON.stringify({
+      format: "personal-notes-export",
+      format_version: 1,
+      exported_at: "2024-06-01T00:00:00.000Z",
+      notes,
+    });
+  }
+
+  async function uploadImportFile(user: ReturnType<typeof userEvent.setup>, text: string) {
+    const input = screen.getByLabelText(/^Import file$/i);
+    const file = new File([text], "personal-notes-export.json", {
+      type: "application/json",
+    });
+    await user.upload(input, file);
+  }
+
+  it("AC-027 confirmed import replaces the library with file ids and timestamps", async () => {
+    const user = userEvent.setup();
+    const repository = createIndexedDbNotesRepository();
+    await repository.create({
+      title: "Old local",
+      body: "gone after import",
+      category: "Work",
+      pinned: false,
+    });
+    const importedNote = {
+      id: "import-id-001",
+      title: "From file",
+      body: "imported body",
+      category: "Home",
+      pinned: true,
+      created_at: "2023-01-01T00:00:00.000Z",
+      updated_at: "2023-02-01T12:00:00.000Z",
+    };
+    render(<Workspace repository={repository} />);
+    expect(await screen.findByText("Old local")).toBeInTheDocument();
+    await uploadImportFile(user, exportDoc([importedNote]));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText(/Replace library/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Replace$/i }));
+    await waitFor(() =>
+      expect(screen.getByText("From file")).toBeInTheDocument()
+    );
+    expect(screen.queryByText("Old local")).not.toBeInTheDocument();
+    const load = await createIndexedDbNotesRepository().loadLibrary();
+    expect(load.ok).toBe(true);
+    if (!load.ok) return;
+    expect(load.notes).toHaveLength(1);
+    expect(load.notes[0]).toEqual(importedNote);
+  });
+
+  it("AC-028 invalid JSON leaves library unchanged and shows an error", async () => {
+    const user = userEvent.setup();
+    const repository = createIndexedDbNotesRepository();
+    await repository.create({
+      title: "Keep me",
+      body: "safe",
+      category: null,
+      pinned: false,
+    });
+    render(<Workspace repository={repository} />);
+    expect(await screen.findByText("Keep me")).toBeInTheDocument();
+    await uploadImportFile(user, "{ not valid json");
+    const banner = await screen.findByRole("alert");
+    expect(banner).toHaveTextContent(/./);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Keep me")).toBeInTheDocument();
+    const load = await createIndexedDbNotesRepository().loadLibrary();
+    expect(load.ok && load.notes).toHaveLength(1);
+    expect(load.ok && load.notes[0]?.title).toBe("Keep me");
+  });
+
+  it("AC-028 wrong version / duplicate ids leave library unchanged (EC-022 family)", async () => {
+    const user = userEvent.setup();
+    const repository = createIndexedDbNotesRepository();
+    await repository.create({
+      title: "Stay",
+      body: "",
+      category: null,
+      pinned: false,
+    });
+    render(<Workspace repository={repository} />);
+    await screen.findByText("Stay");
+    await uploadImportFile(
+      user,
+      JSON.stringify({
+        format: "personal-notes-export",
+        format_version: 2,
+        exported_at: "2024-06-01T00:00:00.000Z",
+        notes: [],
+      })
+    );
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const afterBadVersion = await createIndexedDbNotesRepository().loadLibrary();
+    expect(afterBadVersion.ok && afterBadVersion.notes[0]?.title).toBe("Stay");
+
+    const dup = {
+      id: "dup-1",
+      title: "A",
+      body: "",
+      category: null,
+      pinned: false,
+      created_at: "2024-01-01T00:00:00.000Z",
+      updated_at: "2024-01-01T00:00:00.000Z",
+    };
+    await uploadImportFile(user, exportDoc([dup, { ...dup, title: "B" }]));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    const afterDup = await createIndexedDbNotesRepository().loadLibrary();
+    expect(afterDup.ok && afterDup.notes).toHaveLength(1);
+    expect(afterDup.ok && afterDup.notes[0]?.title).toBe("Stay");
+  });
+
+  it("AC-029 cancelling import leaves the library unchanged", async () => {
+    const user = userEvent.setup();
+    const repository = createIndexedDbNotesRepository();
+    await repository.create({
+      title: "Unchanged",
+      body: "local",
+      category: null,
+      pinned: false,
+    });
+    const imported = {
+      id: "cancel-import-1",
+      title: "Would replace",
+      body: "",
+      category: null,
+      pinned: false,
+      created_at: "2024-01-01T00:00:00.000Z",
+      updated_at: "2024-01-01T00:00:00.000Z",
+    };
+    render(<Workspace repository={repository} />);
+    await screen.findByText("Unchanged");
+    await uploadImportFile(user, exportDoc([imported]));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Cancel$/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Unchanged")).toBeInTheDocument();
+    expect(screen.queryByText("Would replace")).not.toBeInTheDocument();
+    const load = await createIndexedDbNotesRepository().loadLibrary();
+    expect(load.ok && load.notes).toHaveLength(1);
+    expect(load.ok && load.notes[0]?.title).toBe("Unchanged");
+  });
+
+  it("EC-022 / AC-027 empty notes[] replaces library only after confirm", async () => {
+    const user = userEvent.setup();
+    const repository = createIndexedDbNotesRepository();
+    await repository.create({
+      title: "Will clear",
+      body: "",
+      category: null,
+      pinned: false,
+    });
+    render(<Workspace repository={repository} />);
+    await screen.findByText("Will clear");
+    await uploadImportFile(user, exportDoc([]));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    const beforeConfirm = await createIndexedDbNotesRepository().loadLibrary();
+    expect(beforeConfirm.ok && beforeConfirm.notes).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: /^Replace$/i }));
+    await waitFor(async () => {
+      const load = await createIndexedDbNotesRepository().loadLibrary();
+      expect(load.ok && load.notes).toEqual([]);
+    });
+    expect(await screen.findByText(/No notes yet/i)).toBeInTheDocument();
+  });
+
+  it("EC-027 confirmed import discards dirty draft; cancel keeps it", async () => {
+    const user = userEvent.setup();
+    const repository = createIndexedDbNotesRepository();
+    await repository.create({
+      title: "Draft base",
+      body: "original",
+      category: null,
+      pinned: false,
+    });
+    const imported = {
+      id: "ec027-import",
+      title: "Imported only",
+      body: "file",
+      category: null,
+      pinned: false,
+      created_at: "2024-03-01T00:00:00.000Z",
+      updated_at: "2024-03-02T00:00:00.000Z",
+    };
+    render(<Workspace repository={repository} />);
+    await user.click(await screen.findByText("Draft base"));
+    await user.type(screen.getByLabelText(/^Body$/i), " dirty");
+    expect(screen.getByLabelText(/^Body$/i)).toHaveValue("original dirty");
+
+    await uploadImportFile(user, exportDoc([imported]));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Cancel$/i }));
+    expect(screen.getByLabelText(/^Body$/i)).toHaveValue("original dirty");
+    expect(screen.getByText("Draft base")).toBeInTheDocument();
+
+    await uploadImportFile(user, exportDoc([imported]));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Replace$/i }));
+    await waitFor(() =>
+      expect(screen.getByText("Imported only")).toBeInTheDocument()
+    );
+    expect(screen.queryByText("Draft base")).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue("original dirty")).not.toBeInTheDocument();
+  });
+});
+

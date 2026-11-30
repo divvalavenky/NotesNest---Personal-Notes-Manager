@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { IMPORT_ENABLED } from "../config";
 import type { LibraryView } from "../domain/query";
 
@@ -11,6 +12,7 @@ type ToolbarProps = {
   onViewChange: (view: LibraryView) => void;
   onNew: () => void;
   onExport: () => void;
+  onImportFile?: (file: File) => void;
 };
 
 export function Toolbar({
@@ -23,7 +25,10 @@ export function Toolbar({
   onViewChange,
   onNew,
   onExport,
+  onImportFile,
 }: ToolbarProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   return (
     <header className="toolbar">
       <div className="brand">
@@ -87,9 +92,27 @@ export function Toolbar({
           Export
         </button>
         {IMPORT_ENABLED ? (
-          <button type="button" aria-label="Import">
-            Import
-          </button>
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              aria-label="Import file"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file && onImportFile) onImportFile(file);
+              }}
+            />
+            <button
+              type="button"
+              aria-label="Import"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Import
+            </button>
+          </>
         ) : null}
       </div>
     </header>
