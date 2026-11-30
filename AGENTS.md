@@ -76,7 +76,7 @@ _See architecture output._
 
 ## Missing upstream artifacts
 
-- None for Test (`docs/blueprint/test-plan.md` v1.1 Stage 6 executed). Formal Security/Release execution still outstanding.
+- None. Test v1.2, Security v2.1, and Release v1.1 Stage 8 evaluation are present on `main` (export-only MVP ready for local ship; B9 Import gated).
 
 ## Unresolved conflicts
 

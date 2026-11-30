@@ -16,11 +16,11 @@ Shared Project Context for the Coordinator and eight specialists.
 - Requirements: `docs/blueprint/requirements.md` **v1.1** (Stage 1 validated 2026-11-30; owner-approved)
 - Architecture: `docs/blueprint/architecture.md` **v1.1** (Stage 2 validated 2026-11-30)
 - Project Planning: `docs/blueprint/project-plan.md` **v1.1** (Stage 3 validated 2026-11-30)
-- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC-001/003/005–008 remediation on `cursor/sec-remediation-001-003-d4f2`; B9 Import gated)
+- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC-001/003/005–008 remediation; merged to `main` via PR #5; B9 Import gated)
 - Review: `docs/blueprint/review-report.md` **v1.1** (Stage 5 Review + SEC-001/003 remediation re-review on PR #5, 2026-11-30)
-- Test: `docs/blueprint/test-plan.md` **v1.2** (Stage 6 MVP approved; SEC remediation re-evidence **approved** 2026-11-30 on PR #5 — Security may re-start)
-- Security: `docs/blueprint/security-assessment.md` **v2.1** (Stage 7 re-verify 2026-11-30: built export-only MVP **cleared**; SEC-001–SEC-008 closed with probes; SEC-009 accepted; Release may start)
-- Release: `docs/blueprint/release-plan.md` (approved plan present; **unblocked** — Security v2.1 cleared export-only MVP on PR #5)
+- Test: `docs/blueprint/test-plan.md` **v1.2** (Stage 6 MVP approved; SEC remediation re-evidence **approved** 2026-11-30 — Security may re-start)
+- Security: `docs/blueprint/security-assessment.md` **v2.1** (Stage 7 re-verify 2026-11-30: built export-only MVP **cleared**; SEC-001–SEC-008 closed; SEC-009 accepted)
+- Release: `docs/blueprint/release-plan.md` **v1.1** (Stage 8 2026-11-30: **Ready for local ship** on merged `main` @ `a0a978c`; checklist `docs/release-checklist.md`; production deploy **not** claimed)
 
 ## Approved decisions
 
@@ -63,7 +63,7 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 
 ## Current execution stage
 
-**Security Stage 7 re-verify complete** on PR #5 (`cursor/sec-remediation-001-003-d4f2`). Assessment **v2.1**: SEC-001–SEC-008 **closed** with independent probes; SEC-009 accepted; built export-only MVP **cleared**; Import still gated; residuals R-007 / NFR-004 unchanged (non-blocking for Security gate). **Next: Release** may start. Do **not** enable B9 Import without owner approval.
+**Release Stage 8 complete** on merged `origin/main` @ `a0a978c` (PR #5 owner-merged). Verdict: **Ready for local ship** (export-only MVP). Local gates re-run: typecheck 0; vitest **87**/87; build 0; preview CSP + XFO; prod audit 0. Production/cloud deploy **not** performed and **not** claimed. Import still gated. Residuals: R-007 real-browser quota (optional); NFR-004 unmeasured. Do **not** enable B9 Import without owner approval.
 
 ## Handoffs / blockers / verification evidence
 
@@ -260,5 +260,25 @@ Parallel windows (unchanged): after T-002 → T-003 / T-004 / T-005; after T-003
 | Release may start | **true** |
 | Evidence | typecheck 0; vitest **87**; SEC filter **10**; build 0; preview CSP + XFO; dev omits CSP; audit prod 0; independent tsx probes SEC-001/003/004; see security-assessment.md §8 |
 
-- Blockers: None for Release start of export-only MVP. Import remains gated. Residuals: R-007 real-browser quota; NFR-004 unmeasured.
-- Verification evidence (Security re-verify 2026-11-30 ~19:00 IST Asia/Calcutta): typecheck exit 0; vitest **87** passed; SEC filter 10 passed; build exit 0; preview headers CSP + `X-Frame-Options: DENY`; independent probes closed SEC-001/003. **Release may start.** PR: https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/5
+### Structured handoff — Release → Owner / Coordinator (Stage 8)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Release Specialist |
+| Work completed | Stage 8 readiness on merged `main` after PR #5; re-ran typecheck/test/build/audit; captured preview/dev headers; updated release-plan v1.1 + release-checklist + this context |
+| Output path | `docs/blueprint/release-plan.md`; `docs/release-checklist.md` |
+| Artifact version | release-plan **1.1** |
+| Input artifacts | security-assessment.md **v2.1**; test-plan.md **v1.2**; Security→Release handoff; `personal-notes/` @ `a0a978c` on `origin/main` |
+| Decisions recorded | **Ready for local ship**; production/cloud deploy **not** claimed; Import remains gated; R-007 / NFR-004 residual non-blocking |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** blocking local ship |
+| Outstanding issues | R-007 optional real-browser quota; NFR-004 unmeasured; optional REV-R-001; B9 gated; **not cloud-deployed** |
+| Downstream dependencies | Owner runs `npm run preview` at `http://127.0.0.1:4173` for daily use; do not enable B9 without approval |
+| Recommended next | Owner local ship / Coordinator close Stage 8 |
+| Security cleared | **true** (upstream) |
+| Local ship ready | **true** |
+| Production deployed | **false** |
+| Evidence | typecheck 0; vitest **87**; build 0; `npm audit --omit=dev` 0; preview CSP + XFO; dev omits CSP; see release-plan.md §5 / release-checklist.md |
+
+- Blockers for local ship: **None**. Import remains gated (not required). Residuals: R-007 real-browser quota; NFR-004 unmeasured.
+- Verification evidence (Release Stage 8 2026-11-30 ~19:03 IST Asia/Calcutta): typecheck exit 0; vitest **87** passed; build exit 0; preview headers CSP + `X-Frame-Options: DENY`; prod audit 0. **Ready for local ship.** Production deploy **not** performed. Merged tree: `main` @ `a0a978c` (PR #5).
