@@ -88,6 +88,21 @@ describe("VR-005 id validation", () => {
   it("VR-005 rejects empty id", () => {
     expect(() => validateId("")).toThrow(ValidationError);
   });
+
+  it("SEC-001 / SV-001 rejects whitespace-only id", () => {
+    expect(() => validateId("   ")).toThrow(ValidationError);
+  });
+
+  it("SEC-001 / SV-001 accepts id of length 1 and 80 after trim", () => {
+    expect(validateId("a")).toBe("a");
+    expect(validateId("x".repeat(80))).toBe("x".repeat(80));
+    expect(validateId("  " + "y".repeat(80) + "  ")).toBe("y".repeat(80));
+  });
+
+  it("SEC-001 / SV-001 rejects id of length 81 and 5000", () => {
+    expect(() => validateId("a".repeat(81))).toThrow(ValidationError);
+    expect(() => validateId("x".repeat(5000))).toThrow(ValidationError);
+  });
 });
 
 describe("VR-006 / VR-007 timestamps", () => {
@@ -102,7 +117,39 @@ describe("VR-006 / VR-007 timestamps", () => {
         created_at: "not-a-date",
         updated_at: "2024-01-01T00:00:00.000Z",
       })
-    ).toThrow(/ISO-8601/);
+    ).toThrow(/strict UTC instant/);
+  });
+
+  it("SEC-001 rejects timestamp longer than 30 characters", () => {
+    const overlong = "2024-01-01T00:00:00.000Z" + "0".repeat(10);
+    expect(overlong.length).toBeGreaterThan(30);
+    expect(() =>
+      validateNote({
+        id: "n1",
+        title: "T",
+        body: "",
+        category: null,
+        pinned: false,
+        created_at: overlong,
+        updated_at: "2024-01-01T00:00:00.000Z",
+      })
+    ).toThrow(ValidationError);
+  });
+
+  it("SEC-001 accepts strict UTC instant at length 24", () => {
+    const instant = "2024-01-01T00:00:00.000Z";
+    expect(instant.length).toBe(24);
+    expect(
+      validateNote({
+        id: "n1",
+        title: "T",
+        body: "",
+        category: null,
+        pinned: false,
+        created_at: instant,
+        updated_at: instant,
+      }).created_at
+    ).toBe(instant);
   });
 
   it("TC-DV-09 local write clamps updated_at backwards to created_at; import rejects", () => {

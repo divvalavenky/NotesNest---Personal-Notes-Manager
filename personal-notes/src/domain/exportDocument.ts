@@ -8,6 +8,13 @@ export type ExportDocument = {
   notes: Note[];
 };
 
+/** SEC-003: refuse export text over 32 MiB (UTF-16 code units) before JSON.parse. */
+export const MAX_EXPORT_TEXT_LENGTH = 32 * 1024 * 1024;
+/** SEC-003: max notes in one export document. */
+export const MAX_EXPORT_NOTES = 5000;
+/** SEC-003: max sum of id+title+body+category lengths across notes. */
+export const MAX_EXPORT_PAYLOAD_SUM = 32_000_000;
+
 const DOCUMENT_KEYS = new Set([
   "format",
   "format_version",
@@ -24,6 +31,15 @@ const NOTE_KEYS = new Set([
   "created_at",
   "updated_at",
 ]);
+
+function notePayloadLength(note: Note): number {
+  return (
+    note.id.length +
+    note.title.length +
+    note.body.length +
+    (note.category?.length ?? 0)
+  );
+}
 
 export function buildExport(
   notes: Note[],
@@ -47,6 +63,13 @@ function hasUnknownKeys(
 export function parseExport(
   text: string
 ): { ok: true; notes: Note[] } | { ok: false; error: string } {
+  if (typeof text !== "string") {
+    return { ok: false, error: "Export text must be a string." };
+  }
+  if (text.length > MAX_EXPORT_TEXT_LENGTH) {
+    return { ok: false, error: "Export text exceeds 32 MiB." };
+  }
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -74,9 +97,13 @@ export function parseExport(
   if (!Array.isArray(doc.notes)) {
     return { ok: false, error: "notes must be an array." };
   }
+  if (doc.notes.length > MAX_EXPORT_NOTES) {
+    return { ok: false, error: `notes length exceeds ${MAX_EXPORT_NOTES}.` };
+  }
 
   const notes: Note[] = [];
   const seen = new Set<string>();
+  let payloadSum = 0;
   for (const item of doc.notes) {
     if (item === null || typeof item !== "object" || Array.isArray(item)) {
       return { ok: false, error: "Each note must be an object." };
@@ -89,6 +116,13 @@ export function parseExport(
       const note = validateNote(record);
       if (seen.has(note.id)) {
         return { ok: false, error: "Duplicate note id." };
+      }
+      payloadSum += notePayloadLength(note);
+      if (payloadSum > MAX_EXPORT_PAYLOAD_SUM) {
+        return {
+          ok: false,
+          error: "Sum of note field lengths exceeds 32 million.",
+        };
       }
       seen.add(note.id);
       notes.push(note);

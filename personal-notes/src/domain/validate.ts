@@ -15,9 +15,19 @@ export class ValidationError extends Error {
 const TITLE_MAX = 200;
 const BODY_MAX = 100_000;
 const CATEGORY_MAX = 40;
+/** SEC-001: note id length after trim (VR-005). */
+export const ID_MAX = 80;
+/** SEC-001: strict UTC instant string length bound (VR-006 / VR-007). */
+export const TIMESTAMP_MAX = 30;
 
-function isIso8601(value: string): boolean {
+/** Strict UTC instant: YYYY-MM-DDTHH:mm:ss[.sss]Z, length ≤ 30. */
+const STRICT_UTC_INSTANT =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+
+function isStrictUtcInstant(value: string): boolean {
   if (typeof value !== "string" || value.length === 0) return false;
+  if (value.length > TIMESTAMP_MAX) return false;
+  if (!STRICT_UTC_INSTANT.test(value)) return false;
   const parsed = Date.parse(value);
   return !Number.isNaN(parsed);
 }
@@ -100,18 +110,33 @@ export function normalizePinned(pinned: unknown, defaultValue = false): boolean 
 }
 
 export function validateId(id: string): string {
-  if (typeof id !== "string" || id.length === 0) {
+  if (typeof id !== "string") {
     throw new ValidationError("id", "VR-005", "Id is required and non-empty.");
   }
-  return id;
+  const trimmed = id.trim();
+  if (trimmed.length === 0) {
+    throw new ValidationError(
+      "id",
+      "VR-005",
+      "Id is required and non-empty after trim."
+    );
+  }
+  if (trimmed.length > ID_MAX) {
+    throw new ValidationError(
+      "id",
+      "VR-005",
+      `Id must be at most ${ID_MAX} characters.`
+    );
+  }
+  return trimmed;
 }
 
 export function validateCreatedAt(createdAt: string): string {
-  if (!isIso8601(createdAt)) {
+  if (!isStrictUtcInstant(createdAt)) {
     throw new ValidationError(
       "created_at",
       "VR-006",
-      "created_at must be ISO-8601."
+      "created_at must be a strict UTC instant (length ≤ 30)."
     );
   }
   return createdAt;
@@ -127,11 +152,11 @@ export function resolveUpdatedAtForLocalWrite(
   candidate: string
 ): string {
   validateCreatedAt(createdAt);
-  if (!isIso8601(candidate)) {
+  if (!isStrictUtcInstant(candidate)) {
     throw new ValidationError(
       "updated_at",
       "VR-007",
-      "updated_at must be ISO-8601."
+      "updated_at must be a strict UTC instant (length ≤ 30)."
     );
   }
   if (Date.parse(candidate) < Date.parse(createdAt)) {
@@ -145,11 +170,11 @@ export function validateUpdatedAtStrict(
   updatedAt: string
 ): string {
   validateCreatedAt(createdAt);
-  if (!isIso8601(updatedAt)) {
+  if (!isStrictUtcInstant(updatedAt)) {
     throw new ValidationError(
       "updated_at",
       "VR-007",
-      "updated_at must be ISO-8601."
+      "updated_at must be a strict UTC instant (length ≤ 30)."
     );
   }
   if (Date.parse(updatedAt) < Date.parse(createdAt)) {
