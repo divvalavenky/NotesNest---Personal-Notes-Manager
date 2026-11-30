@@ -1,0 +1,9 @@
+flowchart LR
+  owner[Owner]
+  app[Notes SPA]
+  idb[(IndexedDB)]
+  file[Local JSON file]
+  owner --> app
+  app --> idb
+  app -->|export| file
+  file -->|import| app

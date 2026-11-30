@@ -1,0 +1,23 @@
+@startuml
+actor Owner
+participant "Workspace UI" as UI
+participant "Domain" as Domain
+participant "NotesRepository" as Repo
+database "IndexedDB" as IDB
+Owner -> UI: Save
+UI -> Domain: validate
+alt invalid
+  Domain --> UI: errors
+  UI --> Owner: show message
+else valid
+  UI -> Repo: create or updateContent
+  Repo -> IDB: transaction
+  alt write fails
+    IDB --> UI: error
+    UI --> Owner: last good copy remains
+  else committed
+    IDB --> UI: note
+    UI --> Owner: library updated
+  end
+end
+@enduml

@@ -1,0 +1,11 @@
+flowchart LR
+  owner[Owner]
+  ui[Workspace UI]
+  domain[Domain rules]
+  repo[NotesRepository]
+  store[(IndexedDB)]
+  owner --> ui
+  ui --> domain
+  ui --> repo
+  domain --> repo
+  repo --> store

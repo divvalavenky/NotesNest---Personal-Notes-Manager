@@ -1,0 +1,11 @@
+---
+description: Architecture-first constraints for Personal Notes Manager
+alwaysApply: true
+---
+
+# Architecture constraints
+
+- Follow approved ADRs in `docs/blueprint/architecture.md`.
+- Do not introduce microservices without an approved ADR.
+- Keep secrets server-only; never expose SDK keys to the browser.
+- Prefer modular monolith boundaries unless architecture says otherwise.

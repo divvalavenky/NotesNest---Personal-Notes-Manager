@@ -1,0 +1,10 @@
+---
+description: Batch implementation workflow for Personal Notes Manager
+alwaysApply: true
+---
+
+# Implementation workflow
+
+- Implement in dependency order from `docs/implementation-order.md`.
+- One batch at a time; attach verification evidence before expanding scope.
+- Do not treat harness or design docs as proof of execution.

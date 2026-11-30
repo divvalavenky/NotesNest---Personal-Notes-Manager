@@ -1,0 +1,23 @@
+sequenceDiagram
+  actor Owner
+  participant UI as Workspace UI
+  participant Domain as parseExport
+  participant Repo as NotesRepository
+  participant IDB as IndexedDB
+  Owner->>UI: Choose a JSON file
+  UI->>Domain: parseExport
+  alt invalid
+    Domain-->>UI: error
+    UI-->>Owner: message, library unchanged
+  else valid
+    UI-->>Owner: Confirm full replace
+    alt cancel
+      Owner->>UI: Cancel
+      UI-->>Owner: library unchanged
+    else confirm
+      Owner->>UI: Confirm
+      UI->>Repo: replaceLibrary
+      Repo->>IDB: clear and put in one transaction
+      IDB-->>UI: committed library or abort error
+    end
+  end

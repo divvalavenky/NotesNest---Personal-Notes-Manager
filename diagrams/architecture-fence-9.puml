@@ -1,0 +1,32 @@
+@startuml
+class Note {
+  id: string
+  title: string
+  body: string
+  category: string or null
+  pinned: boolean
+  created_at: string
+  updated_at: string
+}
+class ExportDocument {
+  format: personal-notes-export
+  format_version: 1
+  exported_at: string
+  notes: Note[]
+}
+class Library {
+  notes: Note[]
+}
+interface NotesRepository {
+  loadLibrary()
+  create()
+  updateContent()
+  setPinned()
+  delete()
+  replaceLibrary()
+  resetLibrary()
+}
+Library "1" o-- "0..*" Note
+ExportDocument "1" o-- "0..*" Note
+NotesRepository ..> Note
+@enduml

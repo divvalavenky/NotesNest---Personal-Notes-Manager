@@ -1,0 +1,15 @@
+flowchart TB
+  subgraph origin [Browser origin on 127.0.0.1]
+    ui[Workspace UI]
+    session[Session state]
+    domain[Domain rules]
+    repo[NotesRepository]
+    idb[(IndexedDB store notes)]
+    ui --> session
+    ui --> domain
+    ui --> repo
+    domain --> repo
+    repo --> idb
+  end
+  disk[Owner JSON file]
+  ui --> disk

@@ -1,0 +1,22 @@
+@startuml
+left to right direction
+actor Owner
+rectangle "Personal Notes Manager" {
+  usecase "Create and edit a note" as UC1
+  usecase "Delete a note" as UC2
+  usecase "Set one category" as UC3
+  usecase "Search and filter" as UC4
+  usecase "Pin a note" as UC5
+  usecase "View recent notes" as UC6
+  usecase "Export JSON" as UC7
+  usecase "Import JSON" as UC8
+}
+Owner --> UC1
+Owner --> UC2
+Owner --> UC3
+Owner --> UC4
+Owner --> UC5
+Owner --> UC6
+Owner --> UC7
+Owner --> UC8
+@enduml
