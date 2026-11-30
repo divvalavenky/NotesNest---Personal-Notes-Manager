@@ -32,9 +32,10 @@ Not Started · In Progress · Blocked · Implemented · Testing · Failed · Ver
 | Review | Stage 5 | — | Completed | `docs/blueprint/review-report.md` | code + local gates | review-report.md v1.0 / v1.1 rem | none blocking | Done |
 | Test | Stage 6 | — | Verified | test-plan.md v1.1; validate/repo/UI tests | typecheck + 77 vitest + build | test-plan §5.1 / §14 | R-007 browser quota residual | Done (gate passed) |
 | Test | SEC re-evidence | — | Verified | test-plan.md **v1.2**; REV-SEC-R-001/002 | typecheck + **87** vitest + build | test-plan §5.2 / §15 | R-007 residual | Done |
-| Security | Stage 7 re-verify | — | Verified | security-assessment.md **v2.1** | typecheck + 87 + headers + probes | built_app_cleared **true**; SEC-001–008 closed | R-007 / NFR-004 residual | **Release may start** |
+| Security | Stage 7 re-verify | — | Verified | security-assessment.md **v2.1** | typecheck + 87 + headers + probes | built_app_cleared **true**; SEC-001–008 closed | R-007 / NFR-004 residual | Done |
+| Release | Stage 8 readiness | — | Verified | release-plan.md **v1.1**; release-checklist.md | typecheck + **87** + build + preview CSP/XFO | **Ready for local ship**; prod deploy **false** | R-007 / NFR-004 residual; B9 gated | Owner local preview |
 
-Statuses **Verified** require Stage 6/Security command evidence (not Coding-only green). Security v2.1 cleared export-only MVP for Release start. Import remains gated.
+Statuses **Verified** require Stage 6/Security/Release command evidence (not Coding-only green). Release v1.1: export-only MVP ready for local ship on `main`. Import remains gated.
 
 ## Sequence gates
 
@@ -44,7 +45,8 @@ Statuses **Verified** require Stage 6/Security command evidence (not Coding-only
 | Coding MVP B1–B8 | Review | Done (local evidence) |
 | Review report vs requirements/architecture | Test | Done (v1.0; handoff to Test) |
 | Test stage completed + approved | Security | **Done** (test-plan v1.1 MVP; v1.2 SEC re-evidence approved) |
-| Security stage completed + approved | Release | **Blocked** — Stage 7 v2.0; code remediated + Test re-evidenced; **Security re-verification pending** |
+| Security stage completed + approved | Release | **Done** (security-assessment.md v2.1 cleared; PR #5 merged to `main`) |
+| Release stage completed | Owner local ship | **Done** (release-plan.md v1.1 — Ready for local ship; no cloud deploy) |
 
 ## Session resume notes
 
@@ -54,4 +56,6 @@ Statuses **Verified** require Stage 6/Security command evidence (not Coding-only
 - Security (2026-11-30 Asia/Calcutta): Stage 7 — SEC-001/003 **open release blockers**; SEC-005–008 recommended. **Release must not start.**
 - Coding remediation (2026-11-30 Asia/Calcutta): branch `cursor/sec-remediation-001-003-d4f2` — SEC-001/003/005–008. Local: typecheck 0; vitest **85**; build 0; preview CSP+XFO. **Security not cleared.** Next: **Review**.
 - Review remediation re-check (2026-11-30): review-report.md v1.1 §9. No blocking Coding rework. Review-local vitest **85**. Next: **Test**.
-- Test SEC re-evidence (2026-11-30 18:54 IST Asia/Calcutta): PR #5 — typecheck 0; vitest **87**; build 0; SEC-001/003 + REV-SEC-R-001/002 **passed**. Test **approved**. Next: **Security** re-verify. **Do not start Release.**
+- Test SEC re-evidence (2026-11-30 18:54 IST Asia/Calcutta): PR #5 — typecheck 0; vitest **87**; build 0; SEC-001/003 + REV-SEC-R-001/002 **passed**. Test **approved**. Next: **Security** re-verify.
+- Security re-verify (2026-11-30 ~19:00 IST Asia/Calcutta): assessment **v2.1**; built_app_cleared **true**; Release may start. PR #5 later **merged** to `main` @ `a0a978c`.
+- Release Stage 8 (2026-11-30 ~19:03 IST Asia/Calcutta): on merged `main` — typecheck 0; vitest **87**; build 0; preview CSP+XFO; **Ready for local ship**. Production deploy **not** claimed. Branch `cursor/release-stage8-readiness-c038`.
