@@ -5,17 +5,17 @@
 | Field | Value |
 | --- | --- |
 | Artifact | review-report.md |
-| Artifact version | **1.1** (Stage 5 Review + SEC remediation re-review) |
+| Artifact version | **1.2** (Stage 5 + SEC rem re-review + **Import B9 / T-016 review**) |
 | Specialist | Review Specialist |
 | Date (UTC) | 2026-11-30 |
 | Owner | Venky |
-| App under review | `personal-notes/` on branch `cursor/sec-remediation-001-003-d4f2` (also prior Stage 5 on `cursor/mvp-b1-b8-035c`) |
-| PR | Remediation: https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/5 · Prior MVP: https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/1 |
-| Input artifacts | requirements.md **v1.1**; architecture.md **v1.1**; project-plan.md **v1.1**; coding-plan.md (B1–B8 + SEC rem); security-assessment.md (SEC-001/003 remediations) |
-| Scope | MVP Must + export (B1–B8 / T-001–T-015). Import UI (B9) gated — **not** a Must failure. Plus spot-check of SEC-001/003 Coding remediations on PR #5. |
+| App under review | `personal-notes/` — Import B9 on `cursor/import-b9-enablement-1661` @ `5d573ba` (prior: SEC rem PR #5; Stage 5 MVP PR #1) |
+| PR | Import: https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/10 · Remediation: #5 · MVP: #1 |
+| Input artifacts | requirements.md **v1.2**; architecture.md **v1.2**; project-plan.md **v1.2**; coding-plan.md (B9); Coding → Review (Import B9) handoff |
+| Scope | **Import B9 / T-016 / FEAT-020** (FR-012, AC-027–AC-029, EC-022/027, SEC-003 retained). Prior MVP + SEC rem sections retained below. |
 | Formal Test / Security / Release | **Not** claimed by this review |
 
-This report reviews the **actual** MVP implementation against approved requirements and architecture. It does not invent Test or Security stage passes. Local commands re-run during Review are evidence for Review only.
+This report reviews the **actual** implementation against approved requirements and architecture. It does not invent Test or Security stage passes. Local commands re-run during Review are evidence for Review only.
 
 ---
 
@@ -247,3 +247,106 @@ No **Blocker** or **High** remediation gaps for SEC-001/003. No Coding fix list 
 | Recommended next specialist | **Test** |
 | Coding rework required | **No** |
 | Review-local evidence | typecheck 0; vitest **85**; build 0 — **not** Test or Security clearance |
+
+---
+
+## 10. Import B9 / T-016 review (PR #10)
+
+| Field | Value |
+| --- | --- |
+| Artifact version bump | **1.2** |
+| Date (UTC) | 2026-11-30 |
+| Branch / SHA | `cursor/import-b9-enablement-1661` @ `5d573ba` |
+| PR | https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/10 |
+| Focus | `IMPORT_ENABLED`; AC-027–AC-029; replace-on-confirm; cancel; invalid file; SEC-003 caps still enforced; EC-027 dirty; no Must regressions |
+| Input artifacts | requirements **v1.2**; architecture **v1.2**; project-plan **v1.2**; coding-plan B9 notes; Coding → Review Import handoff |
+| Formal Test / Security / Release | **Not** claimed — Review of Import UI only |
+
+### 10.1 Verdict
+
+| Decision | Value |
+| --- | --- |
+| Blocking Import gaps | **None** observed |
+| Coding rework required before Test | **No** |
+| `IMPORT_ENABLED` | **true**; Toolbar shows Import + hidden file input (`accept="application/json,.json"`) |
+| AC-027 replace-on-confirm | **Present** — ConfirmDialog → `replaceLibrary` once; ids/timestamps from file |
+| AC-028 invalid file | **Present** — parse fail → error banner; no dialog; library unchanged |
+| AC-029 cancel | **Present** — Cancel closes dialog only; no write |
+| SEC-003 / SEC-001 | **Unchanged** — `exportDocument.ts` / `validate.ts` not modified in this PR; caps still enforced via `parseExport` |
+| EC-027 dirty | **Present** — cancel keeps draft; confirm discards and replaces |
+| Must regressions | **None observed** vs prior MVP path |
+| Recommended next specialist | **Test** |
+
+**Test may proceed** on PR #10 / branch `cursor/import-b9-enablement-1661`. This is **not** formal Test stage approval and **not** Security clearance for the Import-enabled build.
+
+### 10.2 Evidence examined (Import)
+
+| Check | Result |
+| --- | --- |
+| `src/config.ts` | `IMPORT_ENABLED = true` |
+| `Toolbar.tsx` | Conditional Import button + `input type="file"`; accessible names `Import` / `Import file` |
+| `Workspace.tsx` flow | FileReader UTF-8 → `parseExport` → fail: `writeError`; ok: dialog `kind: "import"` → confirm: `replaceLibrary` once; cancel: `setDialog(none)` only |
+| Replace-not-merge | Only `replaceLibrary`; no merge path |
+| Empty `notes: []` | Confirm required before replace (EC-022); dialog count message includes `0` |
+| Dirty discard (EC-027) | Confirm sets `dirty: false` and clears/replaces drafts; cancel leaves editor values |
+| Selection clear | Missing prior id → `editor: { kind: "none" }`; still-present id loads file note fields |
+| Failed replace | `catch` → `IMPORT_FAILURE_MESSAGE`; prior store intact (repo transaction abort) |
+| `parseExport` / `replaceLibrary` | **Not** changed in PR diff vs `main` — contracts + SEC-003 caps retained |
+| UI tests | Named AC-027, AC-028 (invalid JSON + wrong version/dup ids), AC-029, EC-022 empty, EC-027 dirty cancel/confirm |
+| README | States Import available; replace-not-merge; cancel/invalid/dirty behavior |
+| Domain SEC-003 tests | Still present (`exportDocument.test.ts` SV-003 / `__proto__`) |
+
+### 10.3 Requirements / architecture mapping
+
+| Requirement | Implementation | Status |
+| --- | --- | --- |
+| FR-012 / BR-012 | Confirm then full `replaceLibrary` | Met in code |
+| AC-027 | UI test asserts library equals imported note incl. ids/timestamps | Met (Review-local) |
+| AC-028 | Invalid JSON / wrong version / dup ids → banner, no write | Met; field-validation fail covered at parser unit level (UI gap → Test) |
+| AC-029 | Cancel → library unchanged | Met |
+| EC-022 | Empty array only after confirm | Met |
+| EC-027 | Dirty cancel keep / confirm discard | Met |
+| ADR-003 gate lift | Flag true; wire file→parse→confirm→replace | Met |
+| SEC-003 caps | Unchanged parser; Import path calls `parseExport` | Met (Review spot-check; Security re-verify later) |
+| NFR-008 confirm | Reuses ConfirmDialog; Escape/cancel unchanged | Met |
+
+### 10.4 Review-local command evidence (not Test / Security clearance)
+
+Re-run in `/workspace/personal-notes` on 2026-11-30 (UTC) on PR #10 head `5d573ba`:
+
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | exit 0 |
+| `npm test` (`vitest run`) | **93** passed / 8 files |
+| `npm run build` | exit 0; CSP meta present in `dist/index.html` |
+
+### 10.5 Findings (Import-only)
+
+| ID | Severity | Finding | Evidence | Route |
+| --- | --- | --- | --- | --- |
+| REV-IMP-001 | Low | AC-028 UI suite covers invalid JSON, wrong `format_version`, and duplicate ids, but not an explicit UI case for a note that fails field validation (e.g. title length). Parser unit tests already reject those; Import path calls the same `parseExport`. | `Workspace.test.tsx` AC-028 vs `exportDocument.test.ts` | **Test** (optional named UI case) |
+| REV-IMP-002 | Info | Same-id-after-import editor hydrate path exists in `confirmImport` but is not UI-asserted (tests use new ids → selection clear). | `Workspace.tsx` `stillPresent` branch | **Test** (optional) |
+| REV-IMP-003 | Info | Opening Import while another confirm dialog is open would overwrite `dialog` state (Toolbar still clickable). Unlikely in normal use; cancel/confirm still leave library correct if parse already succeeded only into import dialog. | `Toolbar` + `setDialog` | **Coding** (optional guard) |
+| Prior REV-R-001–006 / REV-SEC-R-* | Unchanged | Still non-blocking residuals from MVP / SEC rem; not re-opened by B9. | review-report §3 / §9 | Coding / Test / Security as before |
+
+No **Blocker** or **High** Import gaps. **No Coding fix list required** before Test.
+
+### 10.6 Structured handoff — Review → Test (Import B9)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Review Specialist |
+| Work completed | Reviewed B9 / T-016 Import UI on PR #10 against requirements/architecture **v1.2**; confirmed AC-027–029, replace/cancel/invalid, SEC-003 retained, EC-027, no blocking regressions; appended this section |
+| Output path | `docs/blueprint/review-report.md` |
+| Artifact version | **1.2** |
+| Input artifacts | requirements.md v1.2; architecture.md v1.2; project-plan.md v1.2; coding-plan B9; Coding → Review Import handoff; `personal-notes/` @ `5d573ba` |
+| Decisions recorded | Import UI matches approved flow; **no** blocking Coding rework; Test may proceed; Security/Release for Import-enabled build still required after Test |
+| Assumptions | Same as PROJECT_CONTEXT (replace-not-merge, plain text, case-sensitive, UTF-16, EC-027) |
+| Open questions for owner | **None** for this Import review |
+| Outstanding issues | REV-IMP-001/002/003 non-blocking; prior REV-R-001 residual; formal Import Test/Security/Release not done; export-only Stage 8 clearance does **not** cover Import |
+| Downstream dependencies | **Test** executes formal Import AC matrix on this branch; then **Security** re-verifies Import-enabled build; Release only after clearance |
+| Recommended next specialist | **Test** |
+| Coding rework required | **No** |
+| Review-local evidence | typecheck 0; vitest **93**; build 0 — **not** Test or Security clearance |
+| Security cleared | **false** (Import needs Security after Test) |
+| Test cleared | **false** |
