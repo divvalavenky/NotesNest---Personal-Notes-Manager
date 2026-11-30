@@ -76,7 +76,7 @@ _See architecture output._
 
 ## Missing upstream artifacts
 
-- None. Test v1.2, Security v2.1, and Release v1.1 Stage 8 evaluation are present on `main` (export-only MVP ready for local ship; B9 Import gated).
+- None for export-only MVP. Test v1.2, Security v2.1, and Release v1.1 Stage 8 evaluation are present on `main` (export-only MVP ready for local ship). Import enablement: requirements.md **v1.2** staged; Architecture Import delta pending; B9 UI not yet implemented.
 
 ## Unresolved conflicts
 
