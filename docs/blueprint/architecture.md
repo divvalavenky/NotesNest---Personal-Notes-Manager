@@ -5,21 +5,22 @@
 | Field | Value |
 | --- | --- |
 | Artifact | architecture.md |
-| Artifact version | 1.1 (Stage 2 validated) |
+| Artifact version | 1.2 (Import enablement delta) |
 | Companion notes | Section “Implementer notes” (architecture.agent.md) |
-| Requirements | requirements.md **v1.1** (owner-approved), PRD version 1 |
+| Requirements | requirements.md **v1.2** (Import enablement delta), PRD version 1 |
 | Product | Personal Notes Manager v1 |
 | Owner | Venky |
 | Architecture style | Local single-page modular monolith |
 | Complexity used | small (approved PRD, requirements, and owner 2026-11-30) |
 | Project-card label | enterprise (metadata only; owner confirmed — do not expand scope) |
-| First usable build | Export-only MVP; Import UI deferred until B9 / FEAT-020 (ADR-003) |
-| Target app status | Not implemented, not deployed, and not tested by this document |
+| First usable build | Export-only MVP shipped / Stage 8 cleared. **Import UI approved** for B9 / FEAT-020 / T-016 (ADR-003 gate lifted). |
+| Target app status | Export-only MVP implemented on `main`. This document does **not** claim Import UI is implemented, tested, security-cleared, or deployed. |
 | Stage 2 validation | 2026-11-30 — Architecture Specialist; see Version history |
+| Import delta | 2026-11-30 — Architecture Specialist; ADR-003 gate lift for B9 against requirements v1.2 |
 
 This document decides structure, stack, storage, and in-process contracts. Behavioral rules, acceptance criteria, and the version-1 export schema stay in requirements.md. Where a structural choice could change behavior, requirements win.
 
-Nothing in this artifact was built, run, hosted, or measured.
+This Import delta is a design update only. No application code was changed in this session.
 
 ### Version history
 
@@ -27,6 +28,7 @@ Nothing in this artifact was built, run, hosted, or measured.
 | --- | --- | --- |
 | 1.0 | (pack) | Approved architecture embedded in enablement pack. |
 | 1.1 | 2026-11-30 | Stage 2 validation against requirements v1.1 and owner decisions: export-only MVP (ADR-003), ignore PRD §10 `[object Object]`, complexity small as metadata correction only; closed resolved open questions; confirmed stack, modules, IndexedDB, ADRs, and diagrams. No stack or module redesign. |
+| 1.2 | 2026-11-30 | Import enablement delta vs requirements v1.2: lift ADR-003 Import UI gate for B9 / FEAT-020 / T-016; confirm file-picker → `parseExport` → confirm → `replaceLibrary` (replace-not-merge); retain SEC-003 parse caps; record EC-027 dirty-discard; **no** stack or module redesign. |
 
 ## 1. Decision
 
@@ -40,7 +42,7 @@ Ship one local web application that opens straight into a notes workspace. The b
 | FR-014, NFR-001, NFR-002, INT-003 | Note content stays in local persistence and in export files the owner writes. The running app does not call a notes service. |
 | FR-010, NFR-003 | A successful write survives reload. A failed write leaves the previous library in place and surfaces an error. |
 | NFR-006 | About 1,000 notes, with bodies up to 100,000 characters, must fit or fail visibly. That rules out `localStorage` as the store. |
-| FR-011, FR-012, NFR-012 | Backup is a UTF-8 JSON document, `format` `personal-notes-export`, `format_version` 1. Import is a full replace after confirm, and it is the only Should feature. Owner approved export-only for the first usable build (ADR-003). |
+| FR-011, FR-012, NFR-012 | Backup is a UTF-8 JSON document, `format` `personal-notes-export`, `format_version` 1. Import is a full replace after confirm, and it is the only Should feature. Export-only MVP shipped; owner approved enabling Import UI for B9 (ADR-003 gate lifted). |
 | NFR-004 | Search, filter, pin, and Recent recompute a visible list from memory. List rows show titles, not bodies. |
 | NFR-005 | Availability is “the local app is open.” There is no hosted SLO. |
 | NFR-009 | Current desktop Chrome or Firefox. File download and `<input type="file">` cover export and import in both. |
@@ -130,13 +132,13 @@ One screen. No router and no account gate.
 
 | Region | Contents |
 | --- | --- |
-| Toolbar | Search box, category select, Library / Recent switch, New, Export; Import control present in the full design but hidden by a local constant until B9 / FEAT-020 (ADR-003) |
+| Toolbar | Search box, category select, Library / Recent switch, New, Export, **Import** (B9: set `IMPORT_ENABLED = true`; wire `<input type="file" accept="application/json,.json">`) |
 | List | Title, category or the label Uncategorized, pin marker, `updated_at`. Bodies stay out of the row |
 | Editor | Title, plain-text body, one category field, Pin, Save, Delete for a saved note |
-| Dialogs | Delete, discard unsaved title/body/category, import replace, reset local library |
-| Banners | Validation, write failure, unreadable local data, no-results |
+| Dialogs | Delete, discard unsaved title/body/category, **import replace** (reuse ConfirmDialog), reset local library |
+| Banners | Validation, write failure, unreadable local data, no-results, **import parse/replace error** |
 
-Session state that reload may drop: selected note, draft text, search text, category filter, Library vs Recent. The library itself reloads from IndexedDB (FR-010).
+Session state that reload may drop: selected note, draft text, search text, category filter, Library vs Recent. The library itself reloads from IndexedDB (FR-010). After a successful import, session chrome (search, category filter, Library vs Recent) may remain; a selected note id absent from the imported library must clear (requirements v1.2).
 
 ### Editor rules
 
@@ -146,6 +148,7 @@ Session state that reload may drop: selected note, draft text, search text, cate
 - Pin on an unsaved draft stays on the draft until the first successful save (EC-016).
 - Switching notes or starting another draft while title, body, or category is dirty asks to save, discard, or cancel (FR-015, AC-005). Category is included so a label edit is not dropped on the way out.
 - Confirmed delete removes the stored note and discards the dirty draft (EC-018). Cancel leaves the note unchanged (AC-007).
+- Confirmed import replaces the library and discards any unsaved title/body/category draft (EC-027). Cancelled import leaves the dirty draft and library unchanged.
 - Delete is offered for saved notes. An unsaved pristine draft closes without a write. An unsaved dirty draft uses the discard confirm.
 - Empty library: empty state plus a create action (AC-031). Export still produces a valid file with `"notes": []` (EC-001).
 - A non-empty library with no search or filter matches shows a no-results state and does not delete stored notes (AC-013).
@@ -168,7 +171,7 @@ After each committed write, post on `BroadcastChannel("personal-notes")`. Anothe
 
 ### Accessibility
 
-Native controls with accessible names: search, category, Library, Recent, New, Save, Delete, Pin, Export, and Import (when the Import control is enabled). Confirmations use a modal dialog. Escape and the cancel control leave data unchanged. The same actions work in a narrow window (NFR-007). Export-only MVP still meets NFR-007 for every Must action.
+Native controls with accessible names: search, category, Library, Recent, New, Save, Delete, Pin, Export, and Import (enabled for B9). Confirmations use a modal dialog. Escape and the cancel control leave data unchanged. The same actions work in a narrow window (NFR-007), including Import when the control is shown.
 
 ## 7. Backend
 
@@ -326,7 +329,21 @@ function parseExport(text: string): { ok: true; notes: Note[] } | { ok: false; e
 
 `parseExport` accepts only `format === "personal-notes-export"` and `format_version === 1` (number). It validates every note before returning success. Duplicate ids fail the file. Unknown keys on the document or on a note fail the file, so a misspelled field cannot drop data silently. A valid file with an empty `notes` array is success and, after confirm, replaces the library with nothing (EC-022).
 
-The UI calls `replaceLibrary` only after `parseExport` succeeds and the owner confirms. Cancel calls nothing (AC-029).
+**SEC-003 bounds (closed on export-only MVP; still required for B9 Import UI):** refuse text longer than 32 MiB (UTF-16 code units) before `JSON.parse`; cap `notes.length` at 5,000; refuse when the sum of id+title+body+category lengths exceeds 32 million code units. Fail closed with an error string; do not touch the store. SEC-001 id (1–80) and UTC timestamp (≤30) caps continue to apply through `validateNote` on every parsed note.
+
+### Import UI flow (B9)
+
+Already present on `main` and unchanged by this delta: `parseExport`, `replaceLibrary`, ConfirmDialog, Toolbar Import stub behind `IMPORT_ENABLED`.
+
+B9 structural work (no new modules, no stack change):
+
+1. Set `IMPORT_ENABLED = true` (local constant; no remote flag service).
+2. Owner picks a local JSON file via `<input type="file">` (accept JSON).
+3. Read as UTF-8 text → `parseExport`. On failure: show error banner; library unchanged (AC-028).
+4. On success: open the existing ConfirmDialog for **full library replace** (NFR-008, BR-012). Cancel calls nothing (AC-029). Confirm calls `replaceLibrary(notes)` once.
+5. On committed replace: refresh in-memory library; discard dirty draft (EC-027); clear selection if the prior id is absent. On abort/quota: error banner; previous store intact (AC-028 family).
+
+The UI calls `replaceLibrary` only after `parseExport` succeeds and the owner confirms. Cancel calls nothing (AC-029). Do **not** merge note-by-note.
 
 ### Operation index
 
@@ -372,7 +389,7 @@ sequenceDiagram
   end
 ```
 
-Import sequence:
+Import sequence (B9 — ADR-003 gate lifted):
 
 ```mermaid
 sequenceDiagram
@@ -382,20 +399,28 @@ sequenceDiagram
   participant Repo as NotesRepository
   participant IDB as IndexedDB
   Owner->>UI: Choose a JSON file
-  UI->>Domain: parseExport
+  UI->>Domain: parseExport (SEC-003 caps)
   alt invalid
     Domain-->>UI: error
-    UI-->>Owner: message, library unchanged
+    UI-->>Owner: message, library and draft unchanged
   else valid
     UI-->>Owner: Confirm full replace
     alt cancel
       Owner->>UI: Cancel
-      UI-->>Owner: library unchanged
+      UI-->>Owner: library and draft unchanged
     else confirm
       Owner->>UI: Confirm
       UI->>Repo: replaceLibrary
       Repo->>IDB: clear and put in one transaction
-      IDB-->>UI: committed library or abort error
+      alt abort or quota
+        IDB-->>Repo: failure
+        Repo-->>UI: write_failed
+        UI-->>Owner: error, previous library and draft remain
+      else committed
+        IDB-->>Repo: ok
+        Repo-->>UI: committed library
+        UI-->>Owner: library matches file; dirty draft discarded
+      end
     end
   end
 ```
@@ -416,7 +441,7 @@ Encryption-at-rest with a passphrase would be a login step. v1 does not add one.
 | ID | System | Direction | Mechanism |
 | --- | --- | --- | --- |
 | INT-001 | Owner-chosen export file | Outbound | `buildExport`, then a UTF-8 download named `personal-notes-export.json`. No upload. |
-| INT-002 | Owner-chosen import file | Inbound | File input, `parseExport`, confirm, `replaceLibrary`. Should, after the Must path. |
+| INT-002 | Owner-chosen import file | Inbound | File input, `parseExport` (SEC-003 caps), confirm, `replaceLibrary`. Should; **in scope for B9** after ADR-003 gate lift. |
 | INT-003 | Third-party APIs, identity providers, cloud drives | None | No client, no key, no fallback sync. |
 
 ## 13. Deployment
@@ -492,10 +517,10 @@ flowchart TB
 
 ### ADR-003 — Gate Must work ahead of import
 
-- Status: accepted (owner-confirmed 2026-11-30)
-- Decision: Build and check every Must story, including export, before treating import as required. Import (FR-012, US-010) is the only Should feature. There is no remote feature-flag service. A local constant hides the Import control until B9 / FEAT-020 is explicitly approved. The first usable build is **export-only MVP**.
-- Context: Requirements section 13 allows a first usable workspace before import. Export is Must because backup depends on it. Owner confirmed export-only MVP; Import UI waits for B9 / FEAT-020.
-- Trade-off: Until import ships, a backup file cannot restore the library from inside the app. The owner can still copy the file aside. Domain `parseExport` / `replaceLibrary` remain designed and testable before the Import control is shown.
+- Status: accepted; **Import UI gate lifted for B9** (owner-approved 2026-11-30; requirements v1.2)
+- Decision: Build and check every Must story, including export, before treating import as required. Import (FR-012, US-010) remains the only Should feature. There is no remote feature-flag service. A local constant (`IMPORT_ENABLED`) hid the Import control through export-only MVP / Stage 8. **Owner has now approved B9 / FEAT-020 / T-016:** set `IMPORT_ENABLED = true` and wire file-picker → `parseExport` → confirm → `replaceLibrary`. Export-only MVP stays the cleared Stage 8 baseline; Import is the follow-up release scope.
+- Context: Requirements section 13 allowed a first usable workspace before import. That MVP shipped. Requirements v1.2 stages FR-012 / AC-027–AC-029 as the next build without inventing merge, rich text, or accounts.
+- Trade-off: Enabling Import restores the in-app backup path. Domain `parseExport` / `replaceLibrary` already exist and stay unchanged in contract; B9 is UI enablement plus AC-mapped tests, not a stack redesign. SEC-003 parse caps remain mandatory on the Import path.
 
 ### ADR-004 — Tests, then the security checklist
 
@@ -514,9 +539,9 @@ flowchart TB
 ### ADR-006 — In-process repository, closed export schema
 
 - Status: accepted
-- Decision: `NotesRepository` plus `buildExport` / `parseExport` are the contracts coding implements. Version-1 import rejects unknown keys and any note that fails VR rules. The whole file is accepted or rejected before `replaceLibrary`.
-- Context: NFR-002 forbids a remote notes API. AC-027 requires ids and timestamps from the file to round-trip. AC-028 requires an invalid file to leave the library unchanged.
-- Trade-off: A file with an extra field will not import until the format version changes. That is safer than silently dropping a misspelled title.
+- Decision: `NotesRepository` plus `buildExport` / `parseExport` are the contracts coding implements. Version-1 import rejects unknown keys and any note that fails VR rules. The whole file is accepted or rejected before `replaceLibrary`. SEC-003 hard caps (32 MiB text / 5,000 notes / 32M field-sum) stay part of `parseExport` for B9.
+- Context: NFR-002 forbids a remote notes API. AC-027 requires ids and timestamps from the file to round-trip. AC-028 requires an invalid file to leave the library unchanged. Security assessment v2.1 closed SEC-003 on the MVP parser; Import UI must keep those bounds.
+- Trade-off: A file with an extra field will not import until the format version changes. That is safer than silently dropping a misspelled title. Oversized files fail closed before `JSON.parse` / replace.
 
 ### ADR-007 — Loopback static hosting
 
@@ -533,8 +558,9 @@ flowchart TB
 - Plain text keeps line breaks and avoids a rich-text model. Markdown rendering is out of scope until requested.
 - No passphrase keeps the app free of a login step. Anyone who can open the browser profile can read the notes.
 - Closed version-1 JSON rejects unknown keys. Slightly newer files fail until a new `format_version` is specified.
-- Import after Must work means the first usable build ships export alone (owner-approved).
+- Import after Must work meant the first usable build shipped export alone (owner-approved). **B9 now enables Import UI** on that same architecture (ADR-003 gate lifted).
 - React and Vite are a maintainable default, not a product requirement. A later UI library must keep the repository and export contracts (NFR-010).
+- No merge-import, no stack change, and no new modules for B9 — only the gated control and confirm path.
 
 ## 19. UML
 
@@ -649,14 +675,14 @@ end
 
 ## 20. Build order
 
-1. Domain types, validators, sort, search, export parse and build, with unit tests.
-2. IndexedDB repository and failure tests (quota or abort leaves the previous store).
-3. Workspace for every Must story, including export download.
-4. UI tests mapped to AC ids.
-5. Security checklist from ADR-004.
-6. Import UI and replace flow (Should) at B9 / FEAT-020 only after explicit approval — first usable build stops after export (owner-approved ADR-003).
+1. Domain types, validators, sort, search, export parse and build, with unit tests. **Done (MVP).**
+2. IndexedDB repository and failure tests (quota or abort leaves the previous store). **Done (MVP).**
+3. Workspace for every Must story, including export download. **Done (MVP).**
+4. UI tests mapped to AC ids. **Done for Must (MVP).**
+5. Security checklist from ADR-004. **Done for export-only MVP (Stage 7 cleared).**
+6. **Import UI and replace flow (Should) — B9 / FEAT-020 / T-016 — owner-approved now.** Enable `IMPORT_ENABLED`, wire file-picker + confirm → `replaceLibrary`, keep SEC-003 caps, map UI tests to AC-027 / AC-028 / AC-029 (+ EC-022 / EC-027). Then Review → Test → Security → Release for the Import-enabled build.
 
-Map tests to AC ids from requirements.md. A story is done when its acceptance criteria are observable. This architecture does not mark any test as passed.
+Map tests to AC ids from requirements.md. A story is done when its acceptance criteria are observable. This architecture does not mark Import tests as passed.
 
 ## 21. Assumptions
 
@@ -666,42 +692,45 @@ Map tests to AC ids from requirements.md. A story is done when its acceptance cr
 - Note body is plain text (owner-approved). Length limits use JavaScript UTF-16 code units (owner-approved assumption).
 - Category is one optional label on the note. Filter match is case-sensitive after trim (owner-approved).
 - Dirty state for the leave prompt includes title, body, and category (requirements v1.1 FR-015 / AC-005). Pin on a saved note is a separate write.
-- Import replaces the whole library after confirm (owner-approved). First usable build is **export-only**; Import UI deferred until B9 / FEAT-020 (owner-approved ADR-003). Export stays in.
+- Import replaces the whole library after confirm (owner-approved; **not merge**). Export-only MVP shipped; **Import UI approved for B9** (ADR-003 gate lifted). Export stays in.
+- Confirmed import discards a dirty editor draft (EC-027). Cancelled import leaves draft and library unchanged.
+- SEC-003 parse caps (32 MiB / 5,000 notes / 32M field-sum) and SEC-001 id/timestamp caps remain on the Import path.
 - PRD §10 `[object Object]` contradiction records are ignored; no extra constraints (owner-confirmed).
 - The supported origin is loopback, in current desktop Chrome or Firefox (no exact version mandated).
-- Session UI state does not survive reload.
+- Session UI state does not survive reload. After import, chrome may remain; missing selected id must clear.
 - No market, budget, SLA, or compliance claim is added here.
-- This document is a design. It is not execution evidence.
+- This document is a design delta. It is not Import execution evidence.
 
 ## 22. Open questions
 
-### Resolved (owner / requirements v1.1 — 2026-11-30)
+### Resolved (owner / requirements v1.1 + v1.2 — 2026-11-30)
 
-- First usable build is export-only MVP; Import UI waits for B9 / FEAT-020 (ADR-003).
+- First usable build was export-only MVP (shipped / Stage 8 cleared). **Import UI gate lifted for B9 / FEAT-020 / T-016** (ADR-003; requirements v1.2).
 - PRD §10 `[object Object]` records: ignore; no extra constraints.
 - Complexity = small; enterprise card label is metadata only.
-- Plain text bodies; case-sensitive categories; replace-on-import when import ships; UTF-16 length units; dirty guard includes category.
+- Plain text bodies; case-sensitive categories; replace-on-import (**not merge**); UTF-16 length units; dirty guard includes category; EC-027 dirty+import.
 
 ### Remaining (non-blocking for Planning)
 
 - Exact desktop Chrome/Firefox version: none required beyond “current” on the owner’s machine (requirements NFR-009). Escalate only if the owner later mandates a pin.
 
-No architecture blockers. Owner questions for this stage: **none**.
+No architecture blockers. Owner questions for this stage: **none**. No stack redesign. No merge-import. Planning may schedule T-016 / B9.
 
 ## 23. Implementer notes
 
 These are the notes for architecture.agent.md.
 
-- requirements.md **v1.1** is the behavioral source of truth: FR, AC, VR, BR, and the export example.
-- architecture.md **v1.1** is the structural source of truth: modules, IndexedDB, `NotesRepository`, `buildExport`, `parseExport`, hosting, and ADRs.
-- If they conflict, follow the requirements behavior and adjust the structure. Do not add login, sync, sharing, attachments, rich text, telemetry, or a notes HTTP API.
+- requirements.md **v1.2** is the behavioral source of truth: FR, AC, VR, BR, EC-027, and the export example.
+- architecture.md **v1.2** is the structural source of truth: modules, IndexedDB, `NotesRepository`, `buildExport`, `parseExport` (incl. SEC-003), hosting, ADRs, and Import UI enablement for B9.
+- If they conflict, follow the requirements behavior and adjust the structure. Do not add login, sync, sharing, attachments, rich text, telemetry, merge-import, or a notes HTTP API.
 - The enterprise label does not authorize extra services.
-- Implement Must stories before import. Keep export in the first usable build. Hide Import until B9 / FEAT-020.
+- Must + export MVP is done. **B9 enables Import:** `IMPORT_ENABLED = true`; file picker; `parseExport`; ConfirmDialog; `replaceLibrary`. Do not redesign stack or modules.
+- Keep SEC-003 / SEC-001 caps on parse and validate. Do not loosen them for Import.
 - UI code talks to `NotesRepository`. It does not issue IndexedDB requests on its own.
-- Do not report a successful save when validation fails or the transaction aborts.
-- Do not mark the target app implemented, deployed, or tested unless that work was actually run.
-- Diagrams under `diagrams/` match the mermaid/PlantUML fences in this document (system context, modules, ER, save/import sequences, UML). Import remains in the full design diagrams even while the MVP hides the control.
+- Do not report a successful save or import when validation fails or the transaction aborts.
+- Do not mark Import implemented, security-cleared, or deployed unless that work was actually run.
+- Diagrams under `diagrams/` match the mermaid/PlantUML fences in this document (system context, modules, ER, save/import sequences, UML). Import sequence is normative for B9.
 
 ## 24. Execution honesty
 
-This architecture was validated against requirements v1.1 and owner decisions recorded 2026-11-30. The Personal Notes Manager application has not been implemented, deployed, or tested in this session. Performance numbers in the requirements remain targets, not measurements. No diagram or ADR claims that a test, security review, or deploy was executed.
+Architecture v1.2 was validated against requirements v1.2 and owner Import approval recorded 2026-11-30. This session updated design docs only; no Import UI code, tests, security re-verify, or deploy was executed here. Export-only MVP on `main` remains the cleared Stage 8 baseline. Performance numbers in the requirements remain targets, not measurements. No diagram or ADR claims that Import AC-027–AC-029 tests or an Import security review were run.
