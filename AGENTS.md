@@ -76,7 +76,7 @@ _See architecture output._
 
 ## Missing upstream artifacts
 
-- reviewer
+- None for Review (`docs/blueprint/review-report.md` v1.0 present). Formal Test/Security/Release execution still outstanding.
 
 ## Unresolved conflicts
 
