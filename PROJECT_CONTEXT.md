@@ -9,7 +9,7 @@ Shared Project Context for the Coordinator and eight specialists.
 - Users: Students, professionals and individual users (approved PRD locks v1 audience to owner Venky alone).
 - Scope: Create and edit notes; Delete notes; Organize notes using categories; Search notes by title and content; Pin important notes; View recently updated notes; Export (Must); Import (Should, gated until B9 / FEAT-020 / T-016).
 - Preferred stack: React 18 + TypeScript + Vite + plain CSS; Vitest/Testing Library/fake-indexeddb; IndexedDB `personal-notes` / object store `notes` (keyPath `id`); no application server; UTF-8 download + file input for export/import.
-- Repository type: NEW_REPOSITORY (enablement pack extracted at repo root; app not yet implemented).
+- Repository type: NEW_REPOSITORY (enablement pack at repo root; MVP app under `personal-notes/`).
 
 ## Artifact versions
 
@@ -17,8 +17,8 @@ Shared Project Context for the Coordinator and eight specialists.
 - Architecture: `docs/blueprint/architecture.md` **v1.1** (Stage 2 validated 2026-11-30)
 - Project Planning: `docs/blueprint/project-plan.md` **v1.1** (Stage 3 validated 2026-11-30)
 - Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 implemented under `personal-notes/`; B9 Import gated)
-- Review: `docs/blueprint/review-report.md` (**missing** — placeholder `_Missing._`)
-- Test: `docs/blueprint/test-plan.md` (approved plan present; not executed)
+- Review: `docs/blueprint/review-report.md` **v1.0** (Stage 5 Review 2026-11-30)
+- Test: `docs/blueprint/test-plan.md` (approved plan present; not executed — next)
 - Security: `docs/blueprint/security-assessment.md` (approved assessment present; not executed against app)
 - Release: `docs/blueprint/release-plan.md` (approved plan present; not released)
 
@@ -63,7 +63,7 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 
 ## Current execution stage
 
-**Stage 4 — Coding Specialist** MVP B1–B8 implemented under `personal-notes/` (branch `cursor/mvp-b1-b8-035c`). Local typecheck / vitest (70) / build evidence recorded by Coding — not Test/Security/Release clearance. Ready for **Review**. Import (B9 / T-016) remains gated.
+**Stage 5 — Review Specialist** complete. MVP B1–B8 under `personal-notes/` (branch `cursor/mvp-b1-b8-035c`) reviewed against requirements v1.1 + architecture v1.1. **No blocking Must findings.** Import UI gated (not a Must failure). Ready for **Test**. Import (B9 / T-016) remains gated.
 
 ## Handoffs / blockers / verification evidence
 
@@ -128,7 +128,25 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 | Open questions for owner | **None** blocking Review. Import remains gated until explicit B9 approval. |
 | Outstanding issues | Formal Test stage not executed; Security not cleared; not deployed; enablement-pack root files remain alongside app |
 | Downstream dependencies | Review inspects MVP against requirements/architecture; then Test; Security after Test approval |
-| Recommended next specialist | **Review** |
+| Recommended next specialist | **Review** (complete) |
+
+### Structured handoff — Review → Test
+
+| Field | Value |
+| --- | --- |
+| Specialist | Review Specialist |
+| Work completed | Stage 5 review of actual MVP implementation (B1–B8) against requirements v1.1 and architecture v1.1; findings + routing in review-report.md v1.0 |
+| Output path | `docs/blueprint/review-report.md` |
+| Artifact version | **1.0** (Stage 5 Review) |
+| Input artifacts | requirements.md v1.1; architecture.md v1.1; project-plan.md v1.1; coding-plan.md; Coding → Review handoff; `personal-notes/` on `cursor/mvp-b1-b8-035c` |
+| Decisions recorded | Export-only MVP accepted; missing Import UI is not a Must failure; no blocking Coding rework before Test; optional Coding fixes REV-R-001/002/005/006 |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** for Review. Non-blocking: optional exact browser version pin |
+| Outstanding issues | Non-blocking: IDB RMW not single-tx (REV-R-001); EC id mislabels / boundary test gaps (REV-R-002/003); AC-030 quota path under-tested (REV-R-004). Formal Test/Security/Release not run. B9 Import gated |
+| Downstream dependencies | Test executes formal plan and records real evidence; Security only after Test approval; do not start B9 without owner approval |
+| Recommended next specialist | **Test** |
+| Coding rework required | **No** (optional non-blocking fixes — Coordinator may schedule Coding in parallel) |
+| Review-local evidence | `npm run typecheck` / `npm test` (70) / `npm run build` reconfirmed 2026-11-30 UTC — **not** Test clearance |
 
 #### Sequenced work packages for Coding (Must + export first; Import gated)
 
@@ -147,5 +165,5 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 Parallel windows (unchanged): after T-002 → T-003 / T-004 / T-005; after T-003+T-005 → T-006 beside T-007; T-010 beside T-008/T-009 only when export/banners are separate components.
 
 - Coordinator instruction understanding report: `CURSOR_INSTRUCTION_UNDERSTANDING_REPORT.md`.
-- Blockers: **none** for Coding MVP start. Import remains gated.
-- Verification evidence: none for target app (not implemented). Planning validation evidence = document cross-check against requirements v1.1 + architecture v1.1 + owner decisions; no runtime/build measurements.
+- Blockers: **none** for Test start. Import remains gated. No blocking Coding rework from Review.
+- Verification evidence: Coding + Review local gates (typecheck / 70 vitest / build). Formal Test stage not executed. Security/Release not cleared.
