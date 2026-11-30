@@ -24,17 +24,17 @@ Not Started · In Progress · Blocked · Implemented · Testing · Failed · Ver
 | Coding | T-011 | MOD-UI | Verified | BroadcastChannel UI | B7 tests | PAC-007 / EC-019 passed | — | — |
 | Coding | T-012 | MOD-UI | Verified | a11y names + narrow CSS | B7 tests | PAC-008 automated passed | manual residual | — |
 | Coding | T-013 | MOD-UI | Verified | `Workspace.test.tsx` | Must AC titles | AC-001–026, 030–033 passed | — | — |
-| Coding | T-014 | MOD-HOST | Implemented | `SECURITY.md`, CSP meta + preview headers | build + curl preview | SEC-005 headers on preview; audit in SECURITY.md | Security re-verify | Review → Security |
-| Coding | T-015 | MOD-HOST | Implemented | `README.md` | docs | SEC-006/008 plaintext + preview-origin notes | Security re-verify | Review → Security |
+| Coding | T-014 | MOD-HOST | Verified | `SECURITY.md`, CSP meta + preview headers | Security v2.1 curl preview | SEC-005 CSP + XFO on preview | — | — |
+| Coding | T-015 | MOD-HOST | Verified | `README.md` | Security v2.1 docs check | SEC-006/008 plaintext + preview-origin | — | — |
 | Coding | T-016 | MOD-UI | Not Started | — | — | — | Import gated | Wait for approval |
-| Coding | SEC-001 | MOD-DOMAIN | Testing | `validate.ts` + tests | Test re-evidence SV-001 | id 81/5000 reject; 1/80 pass; timestamp ≤30 | Security re-verify | Security |
-| Coding | SEC-003 | MOD-DOMAIN | Testing | `exportDocument.ts` + tests | Test re-evidence SV-003 | 5001 reject; 5000 pass; 32 MiB / 32M sum | Security re-verify | Security |
+| Coding | SEC-001 | MOD-DOMAIN | Verified | `validate.ts` + tests | Security v2.1 probes | id 81/5000 reject; 1/80 pass; timestamp ≤30 | — | — |
+| Coding | SEC-003 | MOD-DOMAIN | Verified | `exportDocument.ts` + tests | Security v2.1 probes | 5001 reject; 5000 pass; 32 MiB / 32M sum | — | — |
 | Review | Stage 5 | — | Completed | `docs/blueprint/review-report.md` | code + local gates | review-report.md v1.0 / v1.1 rem | none blocking | Done |
 | Test | Stage 6 | — | Verified | test-plan.md v1.1; validate/repo/UI tests | typecheck + 77 vitest + build | test-plan §5.1 / §14 | R-007 browser quota residual | Done (gate passed) |
-| Test | SEC re-evidence | — | Verified | test-plan.md **v1.2**; REV-SEC-R-001/002 | typecheck + **87** vitest + build | test-plan §5.2 / §15 | R-007 residual | **Security may re-start** |
-| Security | Stage 7 | — | Failed (gate) | security-assessment.md v2.0 | build/headers/audit/probes | built_app_cleared **false** | awaiting re-verify after Test | **Security re-verify next** |
+| Test | SEC re-evidence | — | Verified | test-plan.md **v1.2**; REV-SEC-R-001/002 | typecheck + **87** vitest + build | test-plan §5.2 / §15 | R-007 residual | Done |
+| Security | Stage 7 re-verify | — | Verified | security-assessment.md **v2.1** | typecheck + 87 + headers + probes | built_app_cleared **true**; SEC-001–008 closed | R-007 / NFR-004 residual | **Release may start** |
 
-Statuses **Verified** require Stage 6/Security command evidence (not Coding-only green). SEC-001/003 Test-re-evidenced as **Testing** pending Security re-verification. Coding/Test do **not** claim Security cleared.
+Statuses **Verified** require Stage 6/Security command evidence (not Coding-only green). Security v2.1 cleared export-only MVP for Release start. Import remains gated.
 
 ## Sequence gates
 
