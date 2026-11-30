@@ -5,19 +5,20 @@
 | Field | Value |
 | --- | --- |
 | Artifact | project-plan.md |
-| Artifact version | 1.1 (Stage 3 validated) |
+| Artifact version | 1.2 (Import enablement delta) |
 | Companion | Implementer notes at the end (project-plan.agent.md) |
-| Upstream | PRD v1, requirements.md **v1.1**, architecture.md **v1.1** |
+| Upstream | PRD v1, requirements.md **v1.2**, architecture.md **v1.2** |
 | Owner | Venky |
 | Product | Personal Notes Manager v1 |
 | Complexity used | small (approved PRD, requirements, architecture, and owner 2026-11-30) |
 | Project-card label | enterprise (metadata only; owner confirmed — do not widen scope) |
 | Architecture | Local single-page modular monolith |
 | Stack | TypeScript, React 18, Vite, IndexedDB, Vitest, Testing Library, fake-indexeddb, plain CSS |
-| MVP | Must workspace on loopback, including export, tests, and the local security checklist (T-001–T-015 / coding batches B1–B8) |
-| After MVP | Import / full replace (FR-012, US-010) only after explicit approval — **B9 / FEAT-020 / T-016** |
-| Target app status | Not implemented, not deployed, and not tested. This plan has not been executed. |
+| MVP | Must workspace on loopback, including export, tests, and the local security checklist (T-001–T-015 / coding batches B1–B8) — **shipped / Stage 8 cleared** on `main` |
+| Next release | Import / full replace (FR-012, US-010) — **B9 / FEAT-020 / T-016** — **owner-approved**; ADR-003 gate lifted (architecture v1.2); scheduled for Coding now |
+| Target app status | Export-only MVP implemented and Stage 8 cleared. Import UI still `IMPORT_ENABLED = false` until B9 lands. This plan does not claim Import is implemented, tested, or security-cleared. |
 | Stage 3 validation | 2026-11-30 — Project Planning Specialist; see Version history |
+| Import delta | 2026-11-30 — Project Planning Specialist; un-gates T-016 / M5 / B9 for Coding |
 
 Effort figures are **estimates** in person-hours for one engineer. They are not dates and not a commitment.
 
@@ -27,18 +28,19 @@ Effort figures are **estimates** in person-hours for one engineer. They are not 
 | --- | --- | --- |
 | 1.0 | (pack) | Approved development plan embedded in enablement pack. |
 | 1.1 | 2026-11-30 | Stage 3 validation against requirements v1.1 and architecture v1.1: confirmed modules, tasks, dependencies, sequence, milestones, and export-only MVP; Import gated as B9 / FEAT-020 / T-016; closed owner-resolved open questions; mapped milestones to coding batches B1–B8 / B9. No task-graph redesign. |
+| 1.2 | 2026-11-30 | Import enablement delta against requirements v1.2 and architecture v1.2: owner approved B9; ADR-003 gate lifted; schedule T-016 / FEAT-020 / M5 with dependencies on existing `parseExport` / `replaceLibrary`; AC-027–AC-029 (+ EC-022 / EC-027) verification package; handoff to Coding. No task-graph redesign. |
 
 ## 1. Outcome
 
 Build a local web workspace Venky opens directly in a desktop browser. Notes stay in IndexedDB for `http://127.0.0.1`. The owner can create, edit, delete, categorize, search, pin, and review recent notes, and can download a version-1 JSON backup. There is no account, no notes API, and no cloud sync.
 
-The first usable build is the Must set (export-only MVP per ADR-003 / owner 2026-11-30). Import stays behind a later release so a backup file can be copied before the app can restore from it.
+The first usable build (Must set / export-only MVP) **shipped** and Stage 8 cleared. **Import (FR-012) is now the next scheduled release** — owner-approved, ADR-003 gate lifted (architecture v1.2), Planning schedules **B9 / FEAT-020 / T-016** for Coding.
 
-## 2. MVP
+## 2. MVP (shipped)
 
 **Goal:** One owner can capture and retrieve personal notes on their machine, including a local export file, with behavior checked against the Must acceptance criteria.
 
-Included: FEAT-001 through FEAT-019 and tasks T-001 through T-015 (coding batches **B1–B8**).
+Included: FEAT-001 through FEAT-019 and tasks T-001 through T-015 (coding batches **B1–B8**). **Status: done** on merged `main` (Stage 8 Ready for local ship).
 
 The owner can:
 
@@ -53,19 +55,19 @@ The owner can:
 - Use the keyboard for those actions
 - Run the app from local files while the machine has no external network
 
-`parseExport` and `replaceLibrary` are built and unit-tested in the MVP so the schema and the transaction exist. The Import control stays hidden (`IMPORT_ENABLED = false` / local constant) until **B9 / FEAT-020 / T-016** is explicitly approved.
+`parseExport` and `replaceLibrary` were built and unit-tested in the MVP so the schema and the transaction exist. The Import control remains hidden (`IMPORT_ENABLED = false`) until Coding executes **B9 / FEAT-020 / T-016** (now **approved to start**).
 
-## 3. Future releases
+## 3. Next release (Import) and later
 
 | Feature | Title | Note |
 | --- | --- | --- |
-| FEAT-020 | Import and replace | Should (FR-012, US-010). Task **T-016** / coding batch **B9**. Start only after MVP approval. A valid file replaces the whole library after confirm. |
+| FEAT-020 | Import and replace | Should (FR-012, US-010). Task **T-016** / coding batch **B9** / milestone **M5**. **Owner-approved; ADR-003 gate lifted.** Coding may start now. A valid file replaces the whole library after confirm (not merge). Depends on existing `parseExport` (T-004) and `replaceLibrary` (T-005/T-006). |
 | FEAT-021 | Rich text or Markdown | Out of the approved PRD. Plain text stays until a new requirements change. |
 | FEAT-022 | Accounts, sync, sharing, attachments | Out of v1 (BR-014). A multi-user or hosted product needs a new architecture. The enterprise label does not authorize this work. |
 
 ## 4. Modules
 
-Architecture v1.1 names four runtime modules (Workspace UI, Session state, Domain, NotesRepository). This plan adds **MOD-HOST** for scaffold, CSP, and run notes — toolchain work that is not a fifth runtime layer.
+Architecture v1.2 (unchanged modules from v1.1) names four runtime modules (Workspace UI, Session state, Domain, NotesRepository). This plan adds **MOD-HOST** for scaffold, CSP, and run notes — toolchain work that is not a fifth runtime layer.
 
 | ID | Name | Architecture mapping | Responsibility |
 | --- | --- | --- | --- |
@@ -114,7 +116,7 @@ UI code calls `NotesRepository`. It does not open IndexedDB itself.
 | FEAT-017 | Multi-tab last commit | MOD-UI | yes | EC-019 |
 | FEAT-018 | Keyboard access | MOD-UI | yes | NFR-007 |
 | FEAT-019 | Local security checklist | MOD-HOST | yes | NFR-001, NFR-002, NFR-011, ADR-004 |
-| FEAT-020 | Import and replace | MOD-UI | no | FR-012, US-010, INT-002; B9 / T-016 |
+| FEAT-020 | Import and replace | MOD-UI | no (next release) | FR-012, US-010, INT-002; B9 / T-016 — **approved to schedule** |
 | FEAT-021 | Rich text or Markdown | MOD-UI | no | Deferred. Plain text is the v1 body. |
 | FEAT-022 | Accounts, sync, sharing | MOD-HOST | no | BR-014, INT-003. Out of v1. |
 
@@ -126,9 +128,9 @@ UI code calls `NotesRepository`. It does not open IndexedDB itself.
 | M2 | Repository | B4 (T-005–T-006) | IndexedDB is the system of record. Commit, abort, replace, and unreadable-load tests are written. |
 | M3 | Must workspace | B5–B7 (T-007–T-012) | The owner can capture, organize, find, pin, review, and export notes in one screen. |
 | M4 | Verification | B8 (T-013–T-015) | UI tests map to Must AC ids. The ADR-004 checklist is filled in. MVP is the usable slice. |
-| M5 | Import | B9 (T-016) | Restore from a version-1 file. Outside the MVP until explicitly approved. |
+| M5 | Import | B9 (T-016) | Restore from a version-1 file. **Approved to start** after shipped MVP + architecture ADR-003 gate lift. |
 
-M1 through M4 are the MVP (stop after B8 / T-015). M5 is **B9 / FEAT-020 / T-016**.
+M1 through M4 are the MVP (**done** after B8 / T-015). M5 is **B9 / FEAT-020 / T-016** — next Coding work.
 
 ## 7. Tasks
 
@@ -151,7 +153,7 @@ Serial order is in section 8. Hours are estimates.
 | T-013 | M4 | UI tests mapped to Must AC ids | T-011, T-012 | must | high | 8 | no | MOD-UI, MOD-DOMAIN, MOD-REPO |
 | T-014 | M4 | ADR-004 security checklist on the production build | T-013 | must | low | 3 | no | MOD-HOST, MOD-UI |
 | T-015 | M4 | Local run notes for the MVP slice | T-014 | must | low | 2 | no | MOD-HOST |
-| T-016 | M5 / B9 | Import control, confirm, and replace | T-004, T-006, T-015 | should | medium | 6 | no | MOD-UI, MOD-DOMAIN, MOD-REPO |
+| T-016 | M5 / B9 | Import control, confirm, and replace | T-004, T-006, T-015 (all Verified) | should | medium | 6 | no | MOD-UI, MOD-DOMAIN, MOD-REPO |
 
 ### T-001 — Scaffold the local Vite app
 
@@ -272,34 +274,56 @@ Done when the checklist is written against the build. It has not been executed b
 
 Document how the owner starts `vite` and `vite preview` on `127.0.0.1`, that IndexedDB for that origin is the library, that `file://` is unsupported, and that Import is hidden. State that export is the backup the owner copies.
 
-### T-016 — Import (not in the MVP) — B9 / FEAT-020
+### T-016 — Import (next release) — B9 / FEAT-020 / M5
 
-Show Import only when this task is **explicitly approved** (same gate as architecture ADR-003 and coding batch B9). Until then keep `IMPORT_ENABLED = false`. Read a local file, run `parseExport`, and on success ask to replace the whole library. Cancel calls nothing. Confirm calls `replaceLibrary`. An invalid file or a failed transaction leaves current notes in place and shows an error. A valid empty `notes` array replaces the library with nothing only after confirm.
+**Start criteria (met):** Owner approved Import (PNM-14); requirements **v1.2**; architecture **v1.2** (ADR-003 Import UI gate lifted); MVP T-001–T-015 / B1–B8 Verified on `main`; this Planning delta schedules Coding.
 
-Done when AC-027, AC-028, and AC-029 are observable and covered by tests.
+**Do not redesign.** Reuse existing contracts already on `main`:
+
+| Prerequisite | Task | Status | Role in B9 |
+| --- | --- | --- | --- |
+| `parseExport` (+ SEC-003 caps) | T-004 | Verified | Fail-closed parse before any store write (AC-028) |
+| `replaceLibrary` (+ abort/empty tests) | T-005 / T-006 | Verified | Single readwrite replace after confirm (AC-027); abort leaves prior store |
+| ConfirmDialog + Toolbar Import stub | T-007–T-010 | Verified | Reuse confirm UX; flip `IMPORT_ENABLED` |
+| MVP run notes / security checklist | T-014 / T-015 | Verified | Update run notes: Import is available (no longer hidden) |
+
+**Coding sequence (single package WP-9 / B9 — serial):**
+
+1. Set `IMPORT_ENABLED = true` (local constant; no remote flag).
+2. Wire toolbar Import → `<input type="file" accept="application/json,.json">` → read UTF-8 text.
+3. Call `parseExport`. On failure: error banner; library and dirty draft unchanged (AC-028; SEC-003 caps retained).
+4. On success: ConfirmDialog for **full library replace** (BR-012, NFR-008). Cancel → call nothing (AC-029; EC-027 cancel path).
+5. Confirm → `replaceLibrary(notes)` once. On commit: refresh library; discard dirty draft (EC-027); clear selection if prior id absent. On abort/quota: error; previous store intact.
+6. Valid empty `notes: []` replaces with nothing only after confirm (EC-022).
+7. Keyboard / accessible name for Import (NFR-007); update README/run notes (Import no longer hidden).
+8. UI tests named **AC-027**, **AC-028**, **AC-029** (plus EC-022 / EC-027 coverage). Do not loosen `parseExport` / `replaceLibrary` contracts.
+
+**Out of scope for T-016:** merge-import, rich text, new modules, stack change, accounts/sync, cloud deploy.
+
+Done when AC-027, AC-028, and AC-029 are observable and covered by tests. This plan does **not** mark those tests passed. After Coding B9: Review → Test → Security → Release for the Import-enabled build.
 
 ## 8. Implementation order
 
 Execute in this order when one person is building (matches architecture §20 and coding batches B1–B9):
 
-1. T-001 (B1)
-2. T-002 (B2)
-3. T-003 (B3)
-4. T-004 (B3)
-5. T-005 (B4)
-6. T-006 (B4)
-7. T-007 (B5)
-8. T-008 (B5)
-9. T-009 (B6)
-10. T-010 (B6)
-11. T-011 (B7)
-12. T-012 (B7)
-13. T-013 (B8)
-14. T-014 (B8)
-15. T-015 (B8) — **MVP stop**
-16. T-016 (B9) only after explicit Import approval
+1. T-001 (B1) — **done**
+2. T-002 (B2) — **done**
+3. T-003 (B3) — **done**
+4. T-004 (B3) — **done** (`parseExport` Verified)
+5. T-005 (B4) — **done** (`replaceLibrary` Verified)
+6. T-006 (B4) — **done**
+7. T-007 (B5) — **done**
+8. T-008 (B5) — **done**
+9. T-009 (B6) — **done**
+10. T-010 (B6) — **done**
+11. T-011 (B7) — **done**
+12. T-012 (B7) — **done**
+13. T-013 (B8) — **done**
+14. T-014 (B8) — **done**
+15. T-015 (B8) — **done** (MVP / Stage 8 cleared)
+16. T-016 (B9) — **next; approved to start** (Import enablement)
 
-`from` depends on `to` in the dependency list. The graph has no cycles. No dependency-order change in Stage 3.
+`from` depends on `to` in the dependency list. The graph has no cycles. No dependency-order change in this Import delta (v1.2): T-016 still depends on T-004, T-006, and T-015.
 
 ```mermaid
 flowchart LR
@@ -363,7 +387,7 @@ T-001, T-002, T-008, T-009, T-011, T-012, T-013, T-014, T-015, and T-016 stay se
 | R-003 | The 100 ms list target (NFR-004) is unverified at 1,000 notes with large bodies. | Keep search in memory and bodies out of list rows. If a later measurement misses the target, speed up the in-memory scan before adding a service or a stored index. |
 | R-004 | The project card says enterprise. Extra services would break the local threat model. | Follow the small PRD. FEAT-022 stays unscheduled. |
 | R-005 | Two tabs can overwrite one note. There is no merge. | T-011: last commit wins, and a dirty editor is left in place. |
-| R-006 | Import replace can wipe the current library. | Keep Import out of the MVP (B9 gated). When approved, validate the whole file, then confirm, then one transaction. |
+| R-006 | Import replace can wipe the current library. | B9: validate the whole file (`parseExport` + SEC-003), then confirm, then one `replaceLibrary` transaction. Cancel and invalid paths leave the library unchanged. |
 | R-007 | `fake-indexeddb` can disagree with Chrome or Firefox quota and abort behavior. | Repository tests use the fake. AC-030 and EC-020 also need one check in the owner’s browser during T-013. |
 | R-008 | A strict production CSP blocks Vite HMR if it is applied to the dev server. | Use the strict `connect-src 'none'` policy on the production build only. |
 | R-009 | PRD section 10 contradictions rendered as `[object Object]` and were not applied. | Owner confirmed: ignore. Build to requirements.md v1.1 and architecture.md v1.1 only. |
@@ -418,52 +442,53 @@ A story is done when its criteria are observable. Writing a test is part of the 
 | PAC-008 | T-012 | Named controls and modal confirms are usable from the keyboard, including a narrow window. |
 | PAC-009 | T-013 | Must AC ids AC-001–AC-026 and AC-030–AC-033 are named on UI tests. |
 | PAC-010 | T-014 | The production CSP, no note-bearing network call, no note text in URLs or logs, and destructive confirms are recorded. No compliance claim. |
-| PAC-011 | T-015 | Run notes name IndexedDB, loopback, and a hidden Import control. |
-| PAC-012 | T-016 / B9 | Import stays unavailable until B9 / FEAT-020 is explicitly approved, then meets AC-027–AC-029. |
+| PAC-011 | T-015 | Run notes name IndexedDB, loopback, and (pre-B9) a hidden Import control. After B9, run notes state Import is available. |
+| PAC-012 | T-016 / B9 | Import UI enabled (`IMPORT_ENABLED = true`); file → `parseExport` → confirm → `replaceLibrary`; tests named AC-027–AC-029 (+ EC-022 / EC-027). No merge-import; SEC-003 caps retained. |
 
 ## 13. Assumptions
 
 - Audience is Venky only. The project-card line about students and professionals is superseded for v1.
 - Complexity for planning is **small**. The enterprise field is metadata only (owner-confirmed 2026-11-30).
-- The first usable build ships export and hides import (ADR-003, owner-confirmed). Import is **B9 / FEAT-020 / T-016** until explicit approval.
-- Stack is the architecture v1.1 choice: TypeScript, React 18, Vite, IndexedDB `personal-notes` / `notes`. It is not a scope change.
+- Export-only MVP shipped (T-001–T-015 / B1–B8). **Import is approved and scheduled** as **B9 / FEAT-020 / T-016** (ADR-003 gate lifted; architecture v1.2 on `main`).
+- Stack is the architecture v1.2 choice (unchanged from v1.1): TypeScript, React 18, Vite, IndexedDB `personal-notes` / `notes`. It is not a scope change.
 - Length limits use JavaScript UTF-16 code units (owner-approved assumption).
-- Category match stays case-sensitive. Import, when built, replaces the library and does not merge.
-- Dirty state includes title, body, and category (requirements v1.1 FR-015 / AC-005). Pin on a saved note is its own write.
+- Category match stays case-sensitive. Import replaces the library and does **not** merge (BR-012 locked).
+- Dirty state includes title, body, and category (FR-015 / AC-005). Confirmed import discards a dirty draft (EC-027). Pin on a saved note is its own write.
+- After successful import, session chrome (search/filter/view) may remain; a selected id absent from the imported library must clear.
+- SEC-003 parse caps (32 MiB / 5,000 notes / 32M field-sum) and SEC-001 id/timestamp caps remain mandatory on the Import path.
 - PRD §10 `[object Object]` contradiction records are ignored; no extra constraints (owner-confirmed).
 - Session UI state does not need to survive reload.
 - One engineer. Hours are estimates.
 - No market, budget, SLA, or compliance claim is added.
-- Nothing in this plan was implemented, deployed, or tested.
+- This Import delta does not implement, test, security-clear, or deploy Import.
 
 ## 14. Open questions
 
-### Resolved (owner / requirements v1.1 / architecture v1.1 — 2026-11-30)
+### Resolved (owner / requirements v1.2 / architecture v1.2 — 2026-11-30)
 
-- First usable build is **export-only MVP**; Import UI waits for B9 / FEAT-020 / T-016.
+- First usable build was **export-only MVP** (shipped / Stage 8 cleared). **Import UI approved** for B9 / FEAT-020 / T-016; ADR-003 gate lifted.
 - PRD §10 `[object Object]` records: ignore; no extra constraints.
 - Complexity = small; enterprise card label is metadata only.
-- Plain text bodies; case-sensitive categories; replace-on-import when import ships; UTF-16 length units; dirty guard includes category.
+- Plain text bodies; case-sensitive categories; replace-on-import (**not merge**); UTF-16 length units; dirty guard includes category; EC-027 dirty+import.
 
 ### Remaining (non-blocking for Coding)
 
 - Exact desktop Chrome/Firefox version: none required beyond “current” on the owner’s machine (NFR-009). Escalate only if the owner later mandates a pin.
 
-No planning blockers. Owner questions for this stage: **none**.
+No planning blockers. Owner questions for this stage: **none**. Coding may start B9.
 
 ## 15. Implementer notes (project-plan.agent.md)
 
-- You are implementing Personal Notes Manager from this plan. Execute `implementation_order` (T-001 → T-015). Coding maps those tasks to batches **B1–B8**.
-- Stop after T-015 / B8 unless **B9 / FEAT-020 / T-016** is explicitly approved. Do not build FEAT-021 or FEAT-022.
-- requirements.md **v1.1** wins on behavior. architecture.md **v1.1** wins on structure. This plan wins on task order and MVP cut. If requirements and architecture conflict, keep the required behavior and adjust the structure.
-- Parallelize only T-003, T-004, T-005, T-006, T-007, and T-010, and only after each task’s `depends_on` list is complete.
+- You are implementing Personal Notes Manager from this plan. MVP `implementation_order` T-001 → T-015 / B1–B8 is **done**.
+- **Next:** execute **B9 / FEAT-020 / T-016** (WP-9). Do not build FEAT-021 or FEAT-022.
+- requirements.md **v1.2** wins on behavior. architecture.md **v1.2** wins on structure. This plan wins on task order and release cut. If requirements and architecture conflict, keep the required behavior and adjust the structure.
+- B9 reuses `parseExport` and `replaceLibrary` — do not change their contracts or loosen SEC-003 / SEC-001 caps.
 - UI code calls `NotesRepository`. It does not issue IndexedDB requests.
-- Map tests to AC ids. Leave Import tests (AC-027–AC-029) on T-016 / B9.
-- A failed validation or an aborted transaction must show an error and must not report success.
-- Keep the product local: one owner, IndexedDB, JSON file, loopback static files. No server, auth, sync, or agent SDK.
-- Do not mark the target app implemented, deployed, or tested unless that work was actually run.
-- This planning artifact is a roadmap. Producing it did not create the application.
+- Map Import UI tests to **AC-027, AC-028, AC-029** (and cover EC-022 / EC-027). A failed parse or aborted replace must show an error and must not report success.
+- Keep the product local: one owner, IndexedDB, JSON file, loopback static files. No server, auth, sync, merge-import, or agent SDK.
+- After B9 code lands: hand off to Review → Test → Security → Release. Do not mark Import security-cleared or deployed unless that work was actually run.
+- This planning artifact is a roadmap. Producing the Import delta did not implement Import.
 
 ## 16. Execution honesty
 
-This roadmap was validated (Stage 3, 2026-11-30) against requirements v1.1 and architecture v1.1. The Personal Notes Manager application has not been implemented, deployed, or tested in this session. Estimate totals are planning figures, not tracked time. No AC or PAC id is marked passed by this document.
+This roadmap was validated Stage 3 (v1.1) against requirements/architecture v1.1, then updated for Import enablement (v1.2) against requirements **v1.2** and architecture **v1.2** (both on `main`). Export-only MVP is shipped and Stage 8 cleared. Import is **scheduled** for Coding B9 but is **not** implemented, UI-tested, security-cleared, or released by this document. Estimate totals are planning figures, not tracked time. No Import AC or PAC id is marked passed here.
