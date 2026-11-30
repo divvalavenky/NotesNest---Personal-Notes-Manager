@@ -55,19 +55,14 @@ Artifact version reference: latest approved
 - Persist answers, assumptions and unresolved questions in shared Project Context.
 - Low-risk assumptions may be documented explicitly; never invent critical decisions.
 
-Known open questions from prior artifacts:
-- Project complexity_profile is enterprise while the approved PRD and discovery lock complexity as small. This spec follows the PRD and does not expand scope. Should the enterprise label be corrected?
-- PRD §10 contradictions rendered as [object Object] and could not be read. Are there additional resolved contradictions?
-- Which local storage engine should the build use, given only behavioral constraints are specified?
-- Should note body stay plain text, or is Markdown/rich text wanted later?
-- Should category labels be grouped case-insensitively instead of case-sensitive exact match?
-- Should import merge with existing notes instead of replacing the library after confirm?
-- Is import (FR-012, Should) required in the first usable build, or is export-only acceptable until a follow-up?
-- Is a specific desktop browser version required beyond current Chrome or Firefox on the owner's machine?
-- Should the project record complexity_profile be corrected from enterprise to small? This design already follows small.
-- Must the first usable build include import, or is export-only acceptable until the Should story?
-- PRD section 10 contradictions rendered as [object Object]. This design adds no constraint from them. Are there hidden contradictions to apply?
-- Is UTF-16 code-unit length the limit the owner wants for title, body, and category?
+Known open questions / locks (requirements v1.2 Import delta):
+- Complexity: build follows **small**; enterprise card label is metadata only (owner-resolved).
+- PRD §10 `[object Object]`: ignore; no extra constraints (owner-resolved).
+- Storage engine: Architecture named IndexedDB; requirements stay behavioral.
+- Plain text bodies; case-sensitive categories; replace-on-import (not merge); UTF-16 length units — **owner-locked** for B9.
+- First usable build was export-only MVP (shipped / Stage 8 cleared). Owner approved Import enablement as next work (B9 / FEAT-020 / T-016 / FR-012).
+- Non-blocking: exact desktop browser version pin beyond current Chrome/Firefox — none required unless owner mandates later.
+- Import delta: no critical owner pause; AC-027–AC-029 + BR-012 + EC-022/EC-027 are the contract. Do not invent merge/rich text/accounts.
 
 ## Validation requirements
 

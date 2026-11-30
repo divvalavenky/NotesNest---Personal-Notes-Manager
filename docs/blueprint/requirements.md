@@ -6,16 +6,17 @@
 | --- | --- |
 | Artifact | requirements.md |
 | Companion | requirements.agent.md (section 14) |
-| Artifact version | 1.1 (Stage 1 validated) |
+| Artifact version | 1.2 (Import enablement delta) |
 | PRD version | 1 (approved) |
 | Product scope | Small, local, single-user v1 |
 | Complexity used for this spec | small (approved PRD and discovery) |
-| Project-card complexity label | enterprise (mismatch; see open questions) |
+| Project-card complexity label | enterprise (metadata only; does not expand scope) |
 | Owner | Venky |
-| Status of the target app | Not implemented, not deployed, and not tested by this document |
+| Status of the target app | Export-only MVP shipped and Stage 8 cleared on `main`. Import UI still gated (`IMPORT_ENABLED = false`) until B9 lands. This document does not claim Import is implemented, tested, or security-cleared. |
 | Stage 1 validation | 2026-11-30 — Requirements Specialist; see Version history |
+| Import delta | 2026-11-30 — Requirements Specialist; FR-012 / B9 / FEAT-020 / T-016 enablement staging |
 
-This document turns the approved PRD into behavior that can be built and checked. It does not claim that any screen, store, or test run exists.
+This document turns the approved PRD into behavior that can be built and checked. It does not fabricate test, security, or deployment evidence.
 
 ### Version history
 
@@ -23,6 +24,7 @@ This document turns the approved PRD into behavior that can be built and checked
 | --- | --- | --- |
 | 1.0 | (pack) | Approved PRD v1 engineering requirements embedded in enablement pack. |
 | 1.1 | 2026-11-30 | Stage 1 validation: classified open questions vs low-risk assumptions; aligned FR-015/AC-005 dirty guard with category edits; clarified length units, Uncategorized filter, and EC-021 local reset as recovery UX. No scope expansion. |
+| 1.2 | 2026-11-30 | Import enablement delta: owner approved B9 / FEAT-020 / T-016 after export-only MVP; confirmed AC-027–AC-029 and locked replace/plain-text/case-sensitive assumptions; gap vs MVP recorded; NFR-007 / AC-033 / EC-027 clarified for Import-enabled build. No new product features beyond FR-012. |
 
 ## Scope
 
@@ -41,7 +43,7 @@ Out of scope for v1: accounts, passwords, multi-user access, cloud sync, sharing
 
 ## Assumptions
 
-Documented low-risk assumptions (Stage 1). Rationale is recorded; these are not invented product expansions.
+Documented low-risk assumptions (Stage 1 + Import delta v1.2). Rationale is recorded; these are not invented product expansions. Owner approved the Import-related locks with requirements v1.1 / 2026-11-30 decisions.
 
 - Audience is the owner (Venky) only. Project-card “students / professionals” is superseded for v1 by approved PRD §9.
 - The app runs on the owner’s machine. Note content stays on that machine except when the owner copies an export file.
@@ -52,12 +54,14 @@ Documented low-risk assumptions (Stage 1). Rationale is recorded; these are not 
 - The category filter list is the distinct non-null stored labels only. There is no dedicated “Uncategorized” filter value; uncategorized notes appear when the filter is All.
 - Duplicate titles are allowed.
 - Pin and other persisted edits update `updated_at`.
-- Import of a valid export replaces the whole library after an explicit confirm. Merge import was not requested.
+- Import of a valid export replaces the whole library after an explicit confirm. Merge import was not requested and remains out of scope for B9.
 - Default library order is pinned notes first, then most recently updated. The Recent view orders only by `updated_at`.
 - Search is a trimmed, case-insensitive substring over title and body, and treats the query as literal text.
 - Field length limits in VR-001–VR-003 and VR-008 use JavaScript string length (UTF-16 code units), so validation matches the runtime the build is expected to use.
 - Primary use is a desktop browser window. A narrow window still allows the same actions. There is no native mobile client. Current Chrome or Firefox on the owner’s machine is sufficient; no exact version is mandated.
 - Local reset after confirm (EC-021) is recovery UX when stored data is unreadable, not a primary library feature. It requires explicit confirm, same as other destructive paths.
+- Confirmed import discards any unsaved title/body/category draft in the editor (same family as EC-018 for confirmed delete). Cancelled import leaves the dirty draft and library unchanged (EC-027).
+- After a successful import, session chrome (search text, category filter, Library vs Recent) may remain; a selected note id that is absent from the imported library must clear. Session chrome is still not required to survive a full page reload.
 - No support organization and no uptime commitment. The owner runs the app when they want it.
 - Security means local storage plus an export the owner can copy. This spec certifies neither compliance nor resistance to someone who can use the machine.
 - Delivery timing in the PRD is an estimate, not a date in this spec.
@@ -66,19 +70,49 @@ Documented low-risk assumptions (Stage 1). Rationale is recorded; these are not 
 
 ## Open questions
 
-### Must pause for owner (Venky) — do not invent answers
+### Resolved by owner (2026-11-30)
 
-1. **Import in first usable build:** FR-012 / US-010 is Should. Must the first usable build include the Import UI, or is export-only MVP acceptable until a follow-up (Architecture ADR-003 / batch B9 gates Import)?
-2. **PRD §10 contradictions:** Section 10 prints `[object Object]` twice and is unreadable in the pack. Are there readable contradiction texts the owner can supply? Until then, no extra constraint is applied.
-3. **Complexity card label:** Should the project-card `complexity_profile` be corrected from `enterprise` → `small` for metadata accuracy? (Build already follows small; this does not change FR/NFR behavior.)
+1. **Import timing:** First usable build was export-only MVP (ADR-003). Owner has now approved enabling Import as the next product work (B9 / FEAT-020 / T-016 / FR-012). Export-only MVP remains the cleared Stage 8 baseline; Import is the follow-up release scope.
+2. **PRD §10 contradictions:** Ignore unreadable `[object Object]` records; no extra constraints.
+3. **Complexity card label:** Build follows **small**; `enterprise` is metadata only.
+4. **Plain text** bodies for v1 (no Markdown/rich text in B9).
+5. **Case-sensitive** category labels after trim.
+6. **Replace-on-import** (not merge) after explicit confirm.
+7. **UTF-16 code-unit** length limits for title (200), body (100,000), and category (40).
 
-### Deferred preference (non-blocking for Architecture; confirm when convenient)
+### Remaining (non-blocking)
 
-4. Keep plain text only for v1, or plan Markdown/rich text as a later requirements change?
-5. Keep case-sensitive category grouping, or switch to case-insensitive?
-6. Keep replace-on-import, or prefer merge?
-7. Confirm UTF-16 code-unit length limits for title (200), body (100,000), and category (40) — currently assumed.
-8. Any required desktop browser version beyond current Chrome/Firefox?
+8. Any required desktop browser version beyond current Chrome/Firefox? None required unless the owner later mandates one.
+
+### Must pause for owner — Import delta
+
+**None.** Behavioral contract for FR-012 / AC-027–AC-029 was already approved in requirements v1.1. This delta does not invent merge, rich text, multi-label categories, or accounts. If the owner wants to reopen replace-vs-merge or plain-text, Coordinator must surface that before Architecture redesigns; until then the locks above stand.
+
+## Import enablement delta (v1.2)
+
+### Comparison — approved requirements vs current MVP
+
+| Area | Approved requirements | Current MVP (export-only, Stage 8 cleared) | Delta for B9 |
+| --- | --- | --- | --- |
+| FR-011 Export | Must; AC-025, AC-026 | Shipped | None |
+| FR-012 Import | Should; AC-027, AC-028, AC-029 | Control hidden (`IMPORT_ENABLED = false`) | Enable Import UI + confirm + replace path |
+| Domain parse | Version-1 `parseExport`; reject invalid / duplicate ids before replace | `parseExport` implemented and unit-tested (AC-028 at parser level) | Wire UI to parser; keep fail-closed rules |
+| Persistence replace | `replaceLibrary` after confirm; invalid/failed write leaves library unchanged | `replaceLibrary` implemented and unit-tested | Call only after confirm; surface errors |
+| Confirm dialog | Explicit confirm before replace (NFR-008, AC-029) | ConfirmDialog exists for delete / discard / reset | Reuse for import replace |
+| UI control | Import available to owner (US-010, UJ-006) | Toolbar stub behind flag; no file flow | Set flag true; file input + confirm + error banner |
+| AC coverage | AC-027–AC-029 observable | AC-027 / AC-029 not UI-tested; AC-028 partial (parser) | B9 tests named AC-027, AC-028, AC-029 |
+
+### Confirmed acceptance criteria (unchanged text; now in-scope for B9)
+
+- **AC-027** Given a valid version-1 export and a library that differs from it, when the owner confirms import, then the library matches the file, including ids and timestamps.
+- **AC-028** Given a file that is not valid version-1 JSON, or that contains a duplicate id, or a note that fails field validation, when import is attempted, then current notes are unchanged and an error is shown.
+- **AC-029** Given the import confirmation, when the owner cancels, then current notes are unchanged.
+
+Supporting rules (already normative; restated for handoff): BR-012 replace-not-merge; EC-022 valid empty `notes` replaces with nothing only after confirm; invalid/wrong version/duplicate ids leave library unchanged; VR-009–VR-011; INT-002; all notes validated before any note is replaced.
+
+### Out of scope for this delta
+
+Accounts, sync, sharing, attachments, Markdown/rich text, merge-import, category directory, cloud deploy, and any change to the version-1 export envelope.
 
 ## 1. Functional requirements
 
@@ -136,7 +170,7 @@ Import accepts only `format` equal to `personal-notes-export` and `format_versio
 | NFR-004 | Performance | With up to 1,000 notes, changing search text, category, pin, or Recent updates the visible list within 100 ms on the owner’s machine. This is a target, not a measured result. |
 | NFR-005 | Availability | The workspace is available when the local app is running. There is no hosted uptime SLO, on-call rotation, or status page. |
 | NFR-006 | Capacity | The design goal is at least 1,000 notes, each with a body up to 100,000 characters, bounded by the storage medium’s real quota. Crossing the quota surfaces an error. |
-| NFR-007 | Accessibility | Create, edit, save, delete, search, filter, pin, Recent, and export can be completed from the keyboard. Controls have accessible names. |
+| NFR-007 | Accessibility | Create, edit, save, delete, search, filter, pin, Recent, export, and import (when the Import control is enabled) can be completed from the keyboard. Controls have accessible names. |
 | NFR-008 | Usability | One successful save is enough for a new note to appear in the library. Destructive delete, import replace, and local reset (EC-021) ask for confirmation. |
 | NFR-009 | Compatibility | v1 targets a current desktop Chrome or Firefox used by the owner. The exact version is not mandated. |
 | NFR-010 | Maintainability | A later framework choice must preserve these behaviors and the export format. Stack choice is not a scope change. |
@@ -241,7 +275,7 @@ There is no guest, admin, or second user role in v1.
 
 - **AC-031** Given no saved notes, when the owner opens the app, then an empty state and a create action are shown.
 - **AC-032** Given saved notes, when the owner opens the app, then the library is shown with no login step.
-- **AC-033** Given a machine with no network, when the owner creates, edits, searches, pins, filters, and exports, then those actions complete against local data.
+- **AC-033** Given a machine with no network, when the owner creates, edits, searches, pins, filters, exports, and (when Import is enabled) imports a local file, then those actions complete against local data.
 
 ## 6. User journeys
 
@@ -284,6 +318,7 @@ There is no guest, admin, or second user role in v1.
 | EC-024 | Network is unavailable | Local create, edit, search, pin, filter, Recent, and export still work. |
 | EC-025 | Body contains multiple lines and repeated spaces | Stored and shown with those characters preserved. |
 | EC-026 | `updated_at` ties | Order uses title ascending, then id ascending, after the primary sort. |
+| EC-027 | Import while the editor has unsaved title, body, or category edits | Cancel import: library and dirty draft unchanged. Confirm import after a valid parse: library is replaced and the unsaved draft is discarded (same family as EC-018). |
 
 ## 8. Business rules
 
@@ -380,7 +415,7 @@ Offline use is required by AC-033. A closed or unlaunched app has nothing to ser
 | US-010 | FR-011 | depends_on |
 | INT-002 | INT-001 | depends_on |
 
-Build Must stories US-001 through US-009, US-011, and US-012 before treating US-010 import as required for a first usable workspace. Export (US-009) is Must because the PRD backup path depends on it.
+Build Must stories US-001 through US-009, US-011, and US-012 before treating US-010 import as required for a first usable workspace. Export (US-009) is Must because the PRD backup path depends on it. Export-only MVP is shipped and Stage 8 cleared; owner has now approved US-010 / FR-012 as the next build (B9 / FEAT-020 / T-016).
 
 ### Traceability
 
@@ -415,15 +450,15 @@ Project-card `target_users` (students, professionals, and individual users) is s
 
 Coding and test agents use this artifact as the behavioral contract for Personal Notes Manager v1.
 
-- Implement Must items before Should. US-010 / FR-012 import is the only Should feature. Ship export even if import waits. Whether Import belongs in the first usable build is an **owner decision** (see Open questions); until answered, treat export-only first usable workspace as allowed by section 13.
+- Implement Must items before Should. US-010 / FR-012 import is the only Should feature. Export-only MVP is already shipped; owner approved B9 Import enablement. Do not invent merge-import, rich text, or accounts while enabling Import.
 - Keep the product small and local. Do not add login, multi-user roles, sync, sharing, attachments, rich text, or network services because the project card says enterprise or because the original audience line mentioned students and professionals.
-- The approved PRD complexity is small. The project field `enterprise` is an open mismatch, not permission to widen scope.
+- The approved PRD complexity is small. The project field `enterprise` is metadata only, not permission to widen scope.
 - Choose any stack that satisfies the FRs, NFRs, validation rules, and the version-1 export schema. Record the storage engine in code comments or the build README, not by editing these requirements in place.
-- Treat section 5 acceptance criteria as the test list. Map tests to AC ids. A requirement is done when its ACs are observable, including reload, failed write, empty library, and offline use.
+- Treat section 5 acceptance criteria as the test list. Map tests to AC ids. For Import, AC-027, AC-028, and AC-029 must be observable (confirm replace, invalid file leaves library unchanged, cancel leaves library unchanged), including EC-022 and EC-027.
 - Preserve plain-text bodies, stable note ids, immutable `created_at`, and the sort rules in BR-007 and BR-008.
-- Length limits are JavaScript UTF-16 code units unless the owner overrides question 7.
-- Search must stay literal and limited to title and body. Category selection is a filter over stored labels (no Uncategorized filter bucket).
-- Dirty leave/switch prompts cover title, body, and category (FR-015 / AC-005). Pin on a saved note remains an immediate separate write (EC-015).
-- On destructive actions (delete, import replace, local reset), require an explicit confirm.
-- Surface storage errors. Do not swallow quota failures.
-- Do not mark the target application implemented, deployed, or tested inside requirements or status fields unless that work was actually run.
+- Length limits are JavaScript UTF-16 code units (owner-approved).
+- Search must stay literal and limited to title and body. Category selection is a filter over stored labels (no Uncategorized filter bucket). Category match stays case-sensitive after trim.
+- Dirty leave/switch prompts cover title, body, and category (FR-015 / AC-005). Pin on a saved note remains an immediate separate write (EC-015). Confirmed import discards a dirty draft (EC-027).
+- On destructive actions (delete, import replace, local reset), require an explicit confirm. Replace the whole library; do not merge note by note (BR-012).
+- Surface storage errors. Do not swallow quota failures. A failed `replaceLibrary` must leave the previous library in place and show an error (AC-028 family).
+- Do not mark Import implemented, security-cleared, or deployed inside requirements unless that work was actually run.
