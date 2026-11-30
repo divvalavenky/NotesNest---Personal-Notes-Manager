@@ -14,9 +14,9 @@ Shared Project Context for the Coordinator and eight specialists.
 ## Artifact versions
 
 - Requirements: `docs/blueprint/requirements.md` **v1.2** (Import enablement delta 2026-11-30; prior v1.1 Stage 1 still baseline for Must)
-- Architecture: `docs/blueprint/architecture.md` **v1.1** (Stage 2 validated 2026-11-30; **Import delta re-validation pending**)
-- Project Planning: `docs/blueprint/project-plan.md` **v1.1** (Stage 3 validated 2026-11-30)
-- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC-001/003/005–008 remediation; merged to `main` via PR #5; B9 Import **approved to start after Architecture/Planning delta**)
+- Architecture: `docs/blueprint/architecture.md` **v1.2** (Import enablement delta 2026-11-30; ADR-003 gate lifted for B9; no stack redesign)
+- Project Planning: `docs/blueprint/project-plan.md` **v1.2** (Import enablement delta 2026-11-30; T-016 / B9 scheduled for Coding)
+- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC-001/003/005–008 remediation; merged to `main` via PR #5; **B9 Import approved and Planning-cleared — start WP-9 / T-016**)
 - Review: `docs/blueprint/review-report.md` **v1.1** (Stage 5 Review + SEC-001/003 remediation re-review on PR #5, 2026-11-30)
 - Test: `docs/blueprint/test-plan.md` **v1.2** (Stage 6 MVP approved; SEC remediation re-evidence **approved** 2026-11-30 — Security may re-start)
 - Security: `docs/blueprint/security-assessment.md` **v2.1** (Stage 7 re-verify 2026-11-30: built export-only MVP **cleared**; SEC-001–SEC-008 closed; SEC-009 accepted)
@@ -35,8 +35,9 @@ Shared Project Context for the Coordinator and eight specialists.
 - PRD §10 `[object Object]` contradiction records: **ignore**; no extra constraints (owner-confirmed).
 - Local reset after confirm is EC-021 recovery UX, not a primary library feature.
 - Loopback static hosting (`127.0.0.1`); no cloud deploy / service worker in v1 (ADR-007).
-- Build order: Must path complete; next is Import UI (Should) via Architecture → Planning → Coding B9, then Review → Test → Security → Release for the Import-enabled build.
-- Planning task graph T-001–T-015 = MVP (coding B1–B8, done); T-016 = B9 now **owner-approved** to schedule after Architecture/Planning Import delta.
+- Build order: Must path complete; Architecture Import delta **done** (v1.2); next is Planning Import delta → Coding B9, then Review → Test → Security → Release for the Import-enabled build.
+- Planning task graph T-001–T-015 = MVP (coding B1–B8, done); T-016 = B9 now **owner-approved** and **architecture-cleared** to schedule (ADR-003 gate lifted).
+- ADR-003: Import UI gate **lifted** for B9 — file-picker → `parseExport` (SEC-003 caps retained) → ConfirmDialog → `replaceLibrary` (replace-not-merge). No new modules; no stack redesign.
 
 ## Assumptions
 
@@ -55,7 +56,7 @@ Shared Project Context for the Coordinator and eight specialists.
 3. Complexity = **small** (enterprise card label is metadata mismatch only).
 4. Plain text; case-sensitive categories; replace-on-import; UTF-16 length units; dirty guard includes category — **locked** for Import ship (do not reopen without owner).
 
-Requirements v1.2 Import delta staged. Architecture must re-validate ADR-003 gate lift for B9 against requirements v1.2.
+Requirements v1.2 + Architecture v1.2 Import deltas staged. ADR-003 gate lift confirmed. **Planning** schedules T-016 / B9 next.
 
 ### Remaining (non-blocking)
 
@@ -63,11 +64,11 @@ Requirements v1.2 Import delta staged. Architecture must re-validate ADR-003 gat
 
 ### Import delta — owner questions for Coordinator
 
-**Critical pause: none.** Replace-not-merge, plain text, and case-sensitive categories are already locked. Coordinator should only surface a question if the owner wants to reopen those locks before Architecture proceeds.
+**Critical pause: none.** Replace-not-merge, plain text, and case-sensitive categories are already locked. Architecture confirmed no redesign. Coordinator should only surface a question if the owner reopens those locks before Coding B9.
 
 ## Current execution stage
 
-**Import enablement (post–Stage 8).** Export-only MVP remains **Ready for local ship** on merged `origin/main` @ `a0a978c`. Owner approved main remaining work: enable Import (FR-012 / B9 / FEAT-020 / T-016). Requirements Specialist staged **requirements.md v1.2** and hands off to **Architecture**. Do not code Import until Architecture (and Planning) delta completes per specialist sequence. Residuals from MVP: R-007 optional; NFR-004 unmeasured.
+**Import enablement (post–Stage 8).** Export-only MVP remains **Ready for local ship** on merged `origin/main` @ `a0a978c` (later Stage 8 commit `ae71440`). Owner approved Import (FR-012 / B9 / FEAT-020 / T-016). Requirements **v1.2** and Architecture **v1.2** are staged; handoff is to **Project Planning**. Do not code Import until Planning delta completes. Residuals from MVP: R-007 optional; NFR-004 unmeasured.
 
 ## Handoffs / blockers / verification evidence
 
@@ -83,9 +84,9 @@ Requirements v1.2 Import delta staged. Architecture must re-validate ADR-003 gat
 | Decisions recorded | Owner approved B9 / FEAT-020 / T-016 as next work; FR-012 remains Should priority but **in scope now**; AC-027–AC-029 normative and unchanged; BR-012 replace-not-merge locked; plain text + case-sensitive locked; confirmed import discards dirty draft (EC-027) |
 | Assumptions | See Assumptions section above (incl. session chrome after import; EC-027) |
 | Open questions for owner | **None critical.** Non-blocking: optional browser version pin. Coordinator: surface only if owner reopens replace/merge or plain-text. |
-| Outstanding issues | Architecture ADR-003 must record Import gate lift for B9; Planning must schedule T-016; Coding must not start until Architecture/Planning deltas land; Import not yet implemented / tested / security-cleared |
-| Downstream dependencies | Architecture re-validates modules, ADR-003, import sequence, ConfirmDialog + file input against requirements v1.2; preserve `parseExport` / `replaceLibrary` contracts; no stack redesign; no merge-import |
-| Recommended next specialist | **Architecture** |
+| Outstanding issues | Architecture ADR-003 gate lift **done** (v1.2); Planning must schedule T-016; Coding must not start until Planning delta lands; Import not yet implemented / tested / security-cleared |
+| Downstream dependencies | Architecture re-validated modules, ADR-003, import sequence, ConfirmDialog + file input against requirements v1.2; preserve `parseExport` / `replaceLibrary` contracts; no stack redesign; no merge-import |
+| Recommended next specialist | **Architecture** (complete for Import delta → see Architecture → Planning Import handoff) |
 
 ### Structured handoff — Requirements → Architecture (Stage 1 complete — historical)
 
@@ -102,21 +103,37 @@ Requirements v1.2 Import delta staged. Architecture must re-validate ADR-003 gat
 | Downstream dependencies | Architecture confirmed ADRs against requirements v1.1 |
 | Recommended next specialist | **Architecture** (Stage 2 complete; now re-engage for Import delta) |
 
-### Structured handoff — Architecture → Project Planning
+### Structured handoff — Architecture → Project Planning (Import enablement v1.2)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Architecture Specialist |
+| Work completed | Re-validated architecture against requirements v1.2 Import delta: **ADR-003 Import UI gate lifted** for B9 / FEAT-020 / T-016; confirmed no stack/module redesign; Import path = file-picker → `parseExport` (SEC-003 32 MiB / 5000 / 32M caps retained) → ConfirmDialog → `replaceLibrary` (BR-012 replace-not-merge); recorded EC-027 dirty-discard + session selection clear; `parseExport` / `replaceLibrary` contracts unchanged; import sequence diagram updated; architecture.md bumped to **v1.2** |
+| Output path | `docs/blueprint/architecture.md` |
+| Artifact version | **1.2** (Import enablement delta) |
+| Input artifacts | requirements.md **v1.2**; architecture.md v1.1; PROJECT_CONTEXT Requirements → Architecture Import handoff; MVP on `main` (`IMPORT_ENABLED=false`, SEC-003 closed); owner Import approval (PNM-14 / PNM-16) |
+| Decisions recorded | ADR-003 gate **lifted** for B9; FR-012 in scope; replace-not-merge; no merge-import; no new modules; React/Vite/IndexedDB stack unchanged; SEC-003 + SEC-001 caps mandatory on Import path; ConfirmDialog reuse; B9 = UI enablement + AC-027–AC-029 tests, not redesign |
+| Assumptions | See Assumptions section above (incl. EC-027; session chrome may remain after import; missing selected id clears) |
+| Open questions for owner | **None.** Non-blocking: optional browser version pin. |
+| Outstanding issues | Planning must un-gate / schedule T-016 / FEAT-020 / M5; Coding must not start B9 until Planning delta; Import not implemented / UI-tested / security-cleared / released; requirements v1.2 already on `main` via PR #7 |
+| Downstream dependencies | Planning updates project-plan for T-016 / B9 start criteria, AC-mapped Import tests, and post-B9 Review→Test→Security→Release; preserve NotesRepository + export contracts; do not add server, auth, sync, merge-import, or agent SDK |
+| Recommended next specialist | **Project Planning** |
+
+### Structured handoff — Architecture → Project Planning (Stage 2 — historical)
 
 | Field | Value |
 | --- | --- |
 | Specialist | Architecture Specialist |
 | Work completed | Stage 2 validation of architecture against requirements v1.1 and owner decisions; confirmed stack, four modules, IndexedDB design, ADRs 001–007, and diagram consistency; updated architecture.md to v1.1; closed resolved open questions; no redesign required |
 | Output path | `docs/blueprint/architecture.md` |
-| Artifact version | **1.1** (Stage 2 validated) |
+| Artifact version | **1.1** (Stage 2 validated; superseded for Import timing by v1.2) |
 | Input artifacts | `docs/blueprint/requirements.md` v1.1 (owner-approved); owner decisions 2026-11-30; `PROJECT_CONTEXT.md` Requirements handoff |
 | Decisions recorded | Stack confirmed (React 18 + TS + Vite + IndexedDB `personal-notes`/`notes`); export-only MVP (ADR-003); Import UI gated until B9 / FEAT-020; PRD §10 ignored; complexity small / enterprise label metadata-only; plain text; case-sensitive categories; replace-on-import; UTF-16 units; dirty guard includes category; ADR-001–007 accepted |
 | Assumptions | See Assumptions section above |
 | Open questions for owner | **None** for Architecture. Non-blocking: optional exact browser version pin (none required). |
-| Outstanding issues | Review artifact still missing (later stage); target app not implemented; diagrams under `diagrams/` remain aligned with architecture fences (Import shown in full design; MVP hides control) |
-| Downstream dependencies | Planning must batch Must + export first; keep Import as B9 / FEAT-020 / T-016 until explicit approval; preserve NotesRepository + export contracts; map build order to ADR-003 / ADR-004; do not add server, auth, sync, or agent SDK |
-| Recommended next specialist | **Project Planning** (complete) |
+| Outstanding issues | Historical Stage 2: Import was gated; MVP not yet built at that time |
+| Downstream dependencies | Planning batched Must + export first; Import held as B9 until owner approval (now granted — see Import handoff above) |
+| Recommended next specialist | **Project Planning** (MVP complete; re-engage for Import delta) |
 
 ### Structured handoff — Project Planning → Coding
 
@@ -300,6 +317,7 @@ Parallel windows (unchanged): after T-002 → T-003 / T-004 / T-005; after T-003
 | Production deployed | **false** |
 | Evidence | typecheck 0; vitest **87**; build 0; `npm audit --omit=dev` 0; preview CSP + XFO; dev omits CSP; see release-plan.md §5 / release-checklist.md |
 
-- Blockers for export-only local ship: **None**. Import enablement is the next product track (requirements v1.2 → Architecture). Residuals: R-007 real-browser quota; NFR-004 unmeasured.
-- Verification evidence (Release Stage 8 2026-11-30 ~19:03 IST Asia/Calcutta): typecheck exit 0; vitest **87** passed; build exit 0; preview headers CSP + `X-Frame-Options: DENY`; prod audit 0. **Ready for local ship** (export-only). Production deploy **not** performed. Merged tree: `main` @ `a0a978c` (PR #5). Import UI still `IMPORT_ENABLED = false` until B9 lands.
-- Requirements Import delta evidence (2026-11-30): requirements.md **v1.2**; no code changes; no fabricated Test/Security/Release claims for Import.
+- Blockers for export-only local ship: **None**. Import enablement track: requirements v1.2 + architecture v1.2 done → **Planning** next. Residuals: R-007 real-browser quota; NFR-004 unmeasured.
+- Verification evidence (Release Stage 8 2026-11-30 ~19:03 IST Asia/Calcutta): typecheck exit 0; vitest **87** passed; build exit 0; preview headers CSP + `X-Frame-Options: DENY`; prod audit 0. **Ready for local ship** (export-only). Production deploy **not** performed. Merged tree includes `main` @ `ae71440` (Stage 8) after PR #5 @ `a0a978c`. Import UI still `IMPORT_ENABLED = false` until B9 lands.
+- Requirements Import delta evidence (2026-11-30): requirements.md **v1.2**; no app code changes; no fabricated Test/Security/Release claims for Import.
+- Architecture Import delta evidence (2026-11-30): architecture.md **v1.2**; ADR-003 gate lift recorded; SEC-003 caps retained; no app code changes; no fabricated Import Test/Security/Release claims.
