@@ -16,11 +16,11 @@ Shared Project Context for the Coordinator and eight specialists.
 - Requirements: `docs/blueprint/requirements.md` **v1.2** (Import enablement delta 2026-11-30; prior v1.1 Stage 1 still baseline for Must)
 - Architecture: `docs/blueprint/architecture.md` **v1.2** (Import enablement delta 2026-11-30; ADR-003 gate lifted for B9; no stack redesign)
 - Project Planning: `docs/blueprint/project-plan.md` **v1.2** (Import enablement delta 2026-11-30; T-016 / B9 scheduled for Coding)
-- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC remediation on `main`; **B9 / T-016 Import UI implemented** on PR #10 — Review clear; Test **approved**; Security **cleared** Import-enabled; Release next)
+- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC remediation on `main`; **B9 / T-016 Import UI implemented** on PR #10 — Review clear; Test **approved**; Security **cleared**; Release **Ready for local ship**)
 - Review: `docs/blueprint/review-report.md` **v1.2** (Import B9 / T-016 review on PR #10, 2026-11-30; prior v1.1 SEC rem)
 - Test: `docs/blueprint/test-plan.md` **v1.3** (Stage 6 MVP + SEC rem approved; **Import B9 Test approved** 2026-11-30)
 - Security: `docs/blueprint/security-assessment.md` **v2.2** (Import B9 re-verify 2026-11-30: Import-enabled build **cleared**; SEC-001/003 hold on Import path; SEC-001–SEC-008 closed; SEC-009 accepted; prior v2.1 = export-only)
-- Release: `docs/blueprint/release-plan.md` **v1.1** (Stage 8 export-only local ship on `main`; **Import-enabled Release may start** after Security v2.2; production deploy **not** claimed)
+- Release: `docs/blueprint/release-plan.md` **v1.2** (Import-enabled **Ready for local ship** on PR #10; companion `docs/release-checklist.md`; production deploy **not** claimed; prior v1.1 = export-only Stage 8)
 
 ## Approved decisions
 
@@ -35,8 +35,8 @@ Shared Project Context for the Coordinator and eight specialists.
 - PRD §10 `[object Object]` contradiction records: **ignore**; no extra constraints (owner-confirmed).
 - Local reset after confirm is EC-021 recovery UX, not a primary library feature.
 - Loopback static hosting (`127.0.0.1`); no cloud deploy / service worker in v1 (ADR-007).
-- Build order: Must path complete; Architecture Import delta **done** (v1.2); Planning Import delta **done** (project-plan v1.2); Coding B9 / T-016 implemented; Review B9 clear; Test B9 approved; **Security B9 cleared (v2.2)** → **next is Release** for the Import-enabled build.
-- Planning task graph T-001–T-015 = MVP (coding B1–B8, done); T-016 = B9 **implemented**; Review **cleared**; Test **approved**; Security **cleared** (no Coding remediations).
+- Build order: Must path complete; Architecture Import delta **done** (v1.2); Planning Import delta **done** (project-plan v1.2); Coding B9 / T-016 implemented; Review B9 clear; Test B9 approved; Security B9 cleared (v2.2); **Release Import-enabled Ready for local ship (v1.2)**.
+- Planning task graph T-001–T-015 = MVP (coding B1–B8, done); T-016 = B9 **implemented** and Release-cleared for local ship; Review **cleared**; Test **approved**; Security **cleared** (no Coding remediations).
 - ADR-003: Import UI gate **lifted** and wired for B9 — file-picker → `parseExport` (SEC-003 caps retained) → ConfirmDialog → `replaceLibrary` (replace-not-merge). No new modules; no stack redesign.
 
 ## Assumptions
@@ -56,7 +56,7 @@ Shared Project Context for the Coordinator and eight specialists.
 3. Complexity = **small** (enterprise card label is metadata mismatch only).
 4. Plain text; case-sensitive categories; replace-on-import; UTF-16 length units; dirty guard includes category — **locked** for Import ship (do not reopen without owner).
 
-Requirements v1.2 + Architecture v1.2 + Planning v1.2 Import deltas staged. ADR-003 gate lift confirmed. Coding B9 / T-016 complete. Review B9 clear. Test B9 approved. **Security B9 cleared (v2.2)** — hand off to **Release**.
+Requirements v1.2 + Architecture v1.2 + Planning v1.2 Import deltas staged. ADR-003 gate lift confirmed. Coding B9 / T-016 complete. Review B9 clear. Test B9 approved. Security B9 cleared (v2.2). **Release Import-enabled Ready for local ship (v1.2).**
 
 ### Remaining (non-blocking)
 
@@ -64,11 +64,11 @@ Requirements v1.2 + Architecture v1.2 + Planning v1.2 Import deltas staged. ADR-
 
 ### Import delta — owner questions for Coordinator
 
-**Critical pause: none.** Replace-not-merge, plain text, and case-sensitive categories are already locked. Architecture confirmed no redesign. Planning scheduled T-016. Coding + Review + Test + Security complete for B9. Coordinator should only surface a question if the owner reopens those locks during Release.
+**Critical pause: none.** Replace-not-merge, plain text, and case-sensitive categories are already locked. Architecture confirmed no redesign. Planning scheduled T-016. Coding + Review + Test + Security + Release complete for B9 local ship. Coordinator should only surface a question if the owner reopens those locks.
 
 ## Current execution stage
 
-**Import enablement (post–Stage 8).** Export-only MVP remains **Ready for local ship** on merged `origin/main` (architecture Import delta @ `3b25b56`). Owner approved Import (FR-012 / B9 / FEAT-020 / T-016). Requirements **v1.2**, Architecture **v1.2**, Planning **v1.2**, Coding B9, Review **v1.2**, Test **v1.3**, and Security **v2.2** are on PR #10 (`cursor/import-b9-enablement-1661`); handoff is to **Release**. Residuals from MVP: R-007 optional; NFR-004 unmeasured. Production deploy **not** claimed.
+**Import enablement — Release complete (local ship).** Export-only MVP remains **Ready for local ship** on merged `origin/main` (architecture Import delta @ `3b25b56`). Import-enabled build on PR #10 (`cursor/import-b9-enablement-1661`) is **Ready for local ship** per release-plan **v1.2** after Requirements/Architecture/Planning **v1.2**, Coding B9, Review **v1.2**, Test **v1.3**, and Security **v2.2**. Residuals: R-007 optional; NFR-004 unmeasured; optional REV-R-001 / REV-IMP-002/003. Owner may merge PR #10 and run preview. Production deploy **not** claimed.
 
 ## Handoffs / blockers / verification evidence
 
@@ -195,11 +195,11 @@ Requirements v1.2 + Architecture v1.2 + Planning v1.2 Import deltas staged. ADR-
 | Decisions recorded | Replace-not-merge; reuse ConfirmDialog; no contract change to `parseExport`/`replaceLibrary`; no new modules; Import available in README |
 | Assumptions | See Assumptions section above (incl. EC-027; session chrome may remain; missing selected id clears) |
 | Open questions for owner | **None** |
-| Outstanding issues | Formal Security/Release for Import-enabled build not done (Review + Test cleared); R-007 / NFR-004 residuals; export-only Stage 8 clearance does **not** cover Import |
-| Downstream dependencies | **Review** complete → **Test** complete → **Security** → Release. Do not claim Security cleared from Coding/Test evidence |
-| Recommended next specialist | **Review** (complete) → **Test** (complete) → **Security** |
-| Coding local evidence | `npm run typecheck` exit 0; `npm test` **93** passed (AC-027/028/029 + EC-022/027); `npm run build` exit 0 — Coding only, not Test/Security clearance |
-| Security cleared | **false** (Coding does not clear; Import needs Security re-verify after Test) |
+| Outstanding issues | Formal Import Security/Release **done** (v2.2 / v1.2); R-007 / NFR-004 residuals remain; export-only Stage 8 clearance does **not** substitute for Import gates |
+| Downstream dependencies | Pipeline complete for Import local ship; owner merge of PR #10 optional for `main` |
+| Recommended next specialist | **Release** (complete) → Owner local ship |
+| Coding local evidence | `npm run typecheck` exit 0; `npm test` **93** passed (AC-027/028/029 + EC-022/027); `npm run build` exit 0 — Coding only at time of handoff |
+| Security cleared | **true** (Security v2.2 Import re-verify) |
 | Test cleared | **true** (formal Import Test on PR #10 — see Test → Security Import handoff) |
 
 ### Structured handoff — Review → Test (Import B9 / T-016)
@@ -347,7 +347,7 @@ Requirements v1.2 + Architecture v1.2 + Planning v1.2 Import deltas staged. ADR-
 | WP-6 | M3 | T-009, T-010 | B6 | Organize/find (delete, category, search, pin, Recent) + export download + failure/unreadable/reset UI | Done |
 | WP-7 | M3 | T-011, T-012 | B7 | Multi-tab BroadcastChannel + keyboard / narrow layout | Done |
 | WP-8 | M4 | T-013, T-014, T-015 | B8 | Must AC-mapped UI tests + ADR-004 security checklist + local run notes — **MVP stop** | Done |
-| WP-9 | M5 | T-016 | B9 | Import: `IMPORT_ENABLED=true` → file picker → `parseExport` (keep SEC-003) → ConfirmDialog → `replaceLibrary`; UI tests **AC-027 / AC-028 / AC-029** (+ EC-022 / EC-027); update run notes; no merge / no contract change | **Implemented; Review clear; Test approved; Security cleared → Release next** |
+| WP-9 | M5 | T-016 | B9 | Import: `IMPORT_ENABLED=true` → file picker → `parseExport` (keep SEC-003) → ConfirmDialog → `replaceLibrary`; UI tests **AC-027 / AC-028 / AC-029** (+ EC-022 / EC-027); update run notes; no merge / no contract change | **Implemented; Review clear; Test approved; Security cleared; Release Ready for local ship (v1.2)** |
 
 **WP-9 serial steps for Coding:** (1) flip `IMPORT_ENABLED`; (2) wire file input; (3) parse fail → banner, no write; (4) parse ok → confirm; cancel → no write; (5) confirm → `replaceLibrary` once; (6) empty valid `notes: []` only after confirm; (7) discard dirty draft on confirm (EC-027); clear missing selection; (8) named AC tests; (9) README/run notes say Import available. Then hand off Review → Test → Security → Release.
 
@@ -394,28 +394,48 @@ Parallel windows (MVP historical, unchanged): after T-002 → T-003 / T-004 / T-
 | Release may start | **true** (export-only at that time) |
 | Evidence | typecheck 0; vitest **87**; SEC filter **10**; build 0; preview CSP + XFO; see security-assessment.md v2.1 |
 
-### Structured handoff — Release → Owner / Coordinator (Stage 8)
+### Structured handoff — Release → Owner / Coordinator (Import-enabled)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Release Specialist |
+| Work completed | Import-enabled Release readiness on PR #10 after Security v2.2; re-ran typecheck/test/build/audit; captured preview/dev headers; updated release-plan **v1.2** + release-checklist + this context |
+| Output path | `docs/blueprint/release-plan.md`; `docs/release-checklist.md` |
+| Artifact version | release-plan **1.2** |
+| Input artifacts | security-assessment.md **v2.2**; test-plan.md **v1.3**; Security→Release Import handoff; `personal-notes/` on `cursor/import-b9-enablement-1661` @ `0cb5565` |
+| Decisions recorded | **Ready for local ship (Import-enabled)**; production/cloud deploy **not** claimed; Import UI required and verified; R-007 / NFR-004 residual non-blocking |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** blocking Import-enabled local ship |
+| Outstanding issues | R-007 optional real-browser quota; NFR-004 unmeasured; optional REV-R-001 / REV-IMP-002/003; PR #10 owner merge pending; **not cloud-deployed** |
+| Downstream dependencies | Owner runs `npm run preview` at `http://127.0.0.1:4173` with Import; merge PR #10 when ready |
+| Recommended next | Owner local ship / Coordinator close Import enablement |
+| Security cleared | **true** (upstream v2.2) |
+| Local ship ready | **true** (Import-enabled) |
+| Production deployed | **false** |
+| Evidence | typecheck 0; vitest **94**; build 0; `npm audit --omit=dev` 0; preview CSP + XFO; dev omits CSP; `IMPORT_ENABLED=true`; see release-plan.md §5 / release-checklist.md |
+
+### Structured handoff — Release → Owner / Coordinator (Stage 8 — historical export-only)
 
 | Field | Value |
 | --- | --- |
 | Specialist | Release Specialist |
 | Work completed | Stage 8 readiness on merged `main` after PR #5; re-ran typecheck/test/build/audit; captured preview/dev headers; updated release-plan v1.1 + release-checklist + this context |
 | Output path | `docs/blueprint/release-plan.md`; `docs/release-checklist.md` |
-| Artifact version | release-plan **1.1** |
+| Artifact version | release-plan **1.1** (superseded for Import-enabled by **v1.2**) |
 | Input artifacts | security-assessment.md **v2.1**; test-plan.md **v1.2**; Security→Release handoff; `personal-notes/` @ `a0a978c` on `origin/main` |
-| Decisions recorded | **Ready for local ship**; production/cloud deploy **not** claimed; Import remains gated; R-007 / NFR-004 residual non-blocking |
+| Decisions recorded | **Ready for local ship** (export-only); production/cloud deploy **not** claimed; Import was gated at that time; R-007 / NFR-004 residual non-blocking |
 | Assumptions | See Assumptions section above |
-| Open questions for owner | **None** blocking local ship |
-| Outstanding issues | R-007 optional real-browser quota; NFR-004 unmeasured; optional REV-R-001; B9 gated; **not cloud-deployed** |
-| Downstream dependencies | Owner runs `npm run preview` at `http://127.0.0.1:4173` for daily use; do not enable B9 without approval |
-| Recommended next | Owner local ship / Coordinator close Stage 8 |
-| Security cleared | **true** (upstream) |
-| Local ship ready | **true** |
+| Open questions for owner | **None** blocking export-only local ship |
+| Outstanding issues | Historical: B9 gated; R-007 / NFR-004; **not cloud-deployed** |
+| Downstream dependencies | Historical: Owner export-only preview; later Import enablement |
+| Recommended next | Historical: Owner local ship / Coordinator close Stage 8 |
+| Security cleared | **true** (export-only upstream) |
+| Local ship ready | **true** (export-only) |
 | Production deployed | **false** |
-| Evidence | typecheck 0; vitest **87**; build 0; `npm audit --omit=dev` 0; preview CSP + XFO; dev omits CSP; see release-plan.md §5 / release-checklist.md |
+| Evidence | typecheck 0; vitest **87**; build 0; preview CSP + XFO; see release-plan.md v1.1 |
 
-- Blockers for export-only local ship: **None**. Import enablement track: requirements/architecture/planning v1.2 + Coding B9 + Review v1.2 + Test v1.3 + **Security v2.2 cleared** → **Release** next. Residuals: R-007 real-browser quota; NFR-004 unmeasured.
-- Verification evidence (Release Stage 8 2026-11-30 ~19:03 IST Asia/Calcutta): typecheck exit 0; vitest **87** passed; build exit 0; preview headers CSP + `X-Frame-Options: DENY`; prod audit 0. **Ready for local ship** (export-only). Production deploy **not** performed. Merged tree includes `main` @ `3b25b56` (Architecture v1.2 / PR #8) after Stage 8 `ae71440` and PR #5 @ `a0a978c`. Import UI still `IMPORT_ENABLED = false` until B9 lands.
+- Blockers for Import-enabled local ship: **None**. Pipeline complete: requirements/architecture/planning v1.2 + Coding B9 + Review v1.2 + Test v1.3 + Security v2.2 + **Release v1.2 Ready for local ship**. Residuals: R-007 real-browser quota; NFR-004 unmeasured; optional REV-R-001 / REV-IMP-002/003. Production deploy **not** claimed.
+- Verification evidence (Release Stage 8 2026-11-30 ~19:03 IST Asia/Calcutta — historical export-only): typecheck exit 0; vitest **87** passed; build exit 0; preview headers CSP + `X-Frame-Options: DENY`; prod audit 0. **Ready for local ship** (export-only). Production deploy **not** performed. Merged tree includes `main` @ `3b25b56` (Architecture v1.2 / PR #8) after Stage 8 `ae71440` and PR #5 @ `a0a978c`.
 - Requirements Import delta evidence (2026-11-30): requirements.md **v1.2**; no app code changes; no fabricated Test/Security/Release claims for Import.
 - Architecture Import delta evidence (2026-11-30): architecture.md **v1.2** on `main` via PR #8; ADR-003 gate lift recorded; SEC-003 caps retained; no app code changes; no fabricated Import Test/Security/Release claims.
 - Planning Import delta evidence (2026-11-30 ~20:02 IST Asia/Calcutta): project-plan.md **v1.2**; T-016 / FEAT-020 / M5 / B9 scheduled; WP-9 sequenced; no app code changes; no fabricated Import Test/Security/Release claims.
@@ -423,3 +443,4 @@ Parallel windows (MVP historical, unchanged): after T-002 → T-003 / T-004 / T-
 - Review B9 Import evidence (2026-11-30 IST Asia/Calcutta): PR #10 @ `5d573ba`; review-report **v1.2**; AC-027–029 / EC-027 / SEC-003 retained; typecheck 0; vitest **93**; build 0. **Test may proceed.** **Not** Test/Security/Release clearance.
 - Test B9 Import evidence (2026-11-30 **19:44 IST** Asia/Calcutta): PR #10; test-plan **v1.3**; `IMPORT_ENABLED=true`; typecheck 0; vitest **94**; Import AC filter **9**; SEC filter **10**; build 0 + CSP; REV-IMP-001 added. Security started from this approval.
 - Security B9 Import evidence (2026-11-30 **~19:48 IST** Asia/Calcutta): PR #10; security-assessment **v2.2**; SEC-001/003 hold on Import path; confirm + replace-not-merge + caps + CSP + no new sinks; typecheck 0; vitest **94**; SEC filter **10**; Import AC filter **9**; build 0; preview CSP + XFO; prod audit 0; independent tsx probes. **Release may start.** Production deploy **not** claimed.
+- Release Import-enabled evidence (2026-11-30 **~19:52 IST** Asia/Calcutta): PR #10 @ `0cb5565`; release-plan **v1.2**; checklist updated; `IMPORT_ENABLED=true`; typecheck 0; vitest **94**; build 0; preview CSP + XFO; dev omits CSP; prod audit 0. **Ready for local ship (Import-enabled).** Production deploy **not** claimed.

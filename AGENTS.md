@@ -76,7 +76,7 @@ _See architecture output._
 
 ## Missing upstream artifacts
 
-- None for export-only MVP. Test v1.2, Security v2.1, and Release v1.1 Stage 8 evaluation are present on `main` (export-only MVP ready for local ship). Import enablement on PR #10: requirements/architecture/planning **v1.2**; Coding B9; Review **v1.2**; Test **v1.3**; Security **v2.2** Import-enabled **cleared** — hand off to Release (production deploy not claimed).
+- None for export-only MVP. Test v1.2, Security v2.1, and Release v1.1 Stage 8 evaluation are present on `main` (export-only MVP ready for local ship). Import enablement on PR #10: requirements/architecture/planning **v1.2**; Coding B9; Review **v1.2**; Test **v1.3**; Security **v2.2** cleared; Release **v1.2 Ready for local ship (Import-enabled)** — production deploy not claimed.
 
 ## Unresolved conflicts
 
