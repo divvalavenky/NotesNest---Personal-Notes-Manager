@@ -1,0 +1,667 @@
+{
+  "version": 2,
+  "pack_version": 2,
+  "project": {
+    "name": "Personal Notes Manager"
+  },
+  "generated_at": "2026-11-30T07:41:32.644Z",
+  "canonical_instruction_file": "AGENTS.md",
+  "master_execution_prompt": "CURSOR_MASTER_EXECUTION_PROMPT.md",
+  "project_context": "PROJECT_CONTEXT.md",
+  "specialist_manifest": "specialist-manifest.json",
+  "instruction_understanding_report": "CURSOR_INSTRUCTION_UNDERSTANDING_REPORT.md",
+  "implementation_tracker": "IMPLEMENTATION_TRACKER.md",
+  "blueprint": "docs/Project-Development-Blueprint.md",
+  "blueprint_pdf": "Project-Development-Blueprint.pdf",
+  "coordinator_model": "one_coordinator_eight_specialists",
+  "documentation_excluded_from_cursor_workflow": true,
+  "development_sequence": [
+    "requirements",
+    "architecture",
+    "planning",
+    "coding",
+    "reviewer",
+    "test",
+    "security",
+    "release"
+  ],
+  "sequential_gates": {
+    "test_before_security": true,
+    "security_before_release": true
+  },
+  "specialists": [
+    {
+      "id": "requirements",
+      "label": "Requirements",
+      "agent_md": "agents/requirements/AGENT.md",
+      "specialist_prompt": "agents/requirements/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/requirements.md",
+      "upstream": [],
+      "next": "architecture"
+    },
+    {
+      "id": "architecture",
+      "label": "Architecture",
+      "agent_md": "agents/architecture/AGENT.md",
+      "specialist_prompt": "agents/architecture/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/architecture.md",
+      "upstream": [
+        "requirements"
+      ],
+      "next": "planning"
+    },
+    {
+      "id": "planning",
+      "label": "Project Planning",
+      "agent_md": "agents/planning/AGENT.md",
+      "specialist_prompt": "agents/planning/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/project-plan.md",
+      "upstream": [
+        "requirements",
+        "architecture"
+      ],
+      "next": "coding"
+    },
+    {
+      "id": "coding",
+      "label": "Coding",
+      "agent_md": "agents/coding/AGENT.md",
+      "specialist_prompt": "agents/coding/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/coding-plan.md",
+      "upstream": [
+        "requirements",
+        "architecture",
+        "planning"
+      ],
+      "next": "reviewer"
+    },
+    {
+      "id": "reviewer",
+      "label": "Review",
+      "agent_md": "agents/reviewer/AGENT.md",
+      "specialist_prompt": "agents/reviewer/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/review-report.md",
+      "upstream": [
+        "requirements",
+        "architecture",
+        "planning",
+        "coding"
+      ],
+      "next": "test"
+    },
+    {
+      "id": "test",
+      "label": "Test",
+      "agent_md": "agents/test/AGENT.md",
+      "specialist_prompt": "agents/test/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/test-plan.md",
+      "upstream": [
+        "requirements",
+        "architecture",
+        "planning",
+        "coding",
+        "reviewer"
+      ],
+      "next": "security"
+    },
+    {
+      "id": "security",
+      "label": "Security",
+      "agent_md": "agents/security/AGENT.md",
+      "specialist_prompt": "agents/security/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/security-assessment.md",
+      "upstream": [
+        "requirements",
+        "architecture",
+        "planning",
+        "coding",
+        "reviewer",
+        "test"
+      ],
+      "next": "release"
+    },
+    {
+      "id": "release",
+      "label": "Release",
+      "agent_md": "agents/release/AGENT.md",
+      "specialist_prompt": "agents/release/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/release-plan.md",
+      "upstream": [
+        "architecture",
+        "planning",
+        "coding",
+        "test",
+        "security"
+      ],
+      "next": null
+    }
+  ],
+  "missing_upstream": [
+    "reviewer"
+  ],
+  "unresolved_conflicts": [],
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "purpose": "Canonical Cursor project instructions",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "AGENTS.md"
+    },
+    {
+      "path": "CURSOR_MASTER_EXECUTION_PROMPT.md",
+      "purpose": "Project-specific Coordinator master execution prompt",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "CURSOR_MASTER_EXECUTION_PROMPT.md"
+    },
+    {
+      "path": "PROJECT_CONTEXT.md",
+      "purpose": "Shared Project Context for specialists",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "PROJECT_CONTEXT.md"
+    },
+    {
+      "path": "CURSOR_INSTRUCTION_UNDERSTANDING_REPORT.md",
+      "purpose": "Cursor must complete before major implementation",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "CURSOR_INSTRUCTION_UNDERSTANDING_REPORT.md"
+    },
+    {
+      "path": "IMPLEMENTATION_TRACKER.md",
+      "purpose": "Project-specific implementation tracker",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "IMPLEMENTATION_TRACKER.md"
+    },
+    {
+      "path": "package-manifest.json",
+      "purpose": "Pack manifest (filled below)",
+      "mandatory": true,
+      "kind": "json",
+      "destination": "package-manifest.json"
+    },
+    {
+      "path": "docs/Project-Development-Blueprint.md",
+      "purpose": "Clean project development blueprint (specialist outputs only)",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/Project-Development-Blueprint.md"
+    },
+    {
+      "path": "docs/implementation-order.md",
+      "purpose": "Batch implementation order",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/implementation-order.md"
+    },
+    {
+      "path": "docs/testing-instructions.md",
+      "purpose": "Testing and verification guidance",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/testing-instructions.md"
+    },
+    {
+      "path": "docs/security-guidance.md",
+      "purpose": "Security guidance from Security Agent",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/security-guidance.md"
+    },
+    {
+      "path": "docs/release-checklist.md",
+      "purpose": "Release and ops checklist",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/release-checklist.md"
+    },
+    {
+      "path": "docs/EXISTING_REPO_APPLY.md",
+      "purpose": "Conflict-safe apply guidance",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/EXISTING_REPO_APPLY.md"
+    },
+    {
+      "path": "docs/blueprint/requirements.md",
+      "purpose": "Requirements project output",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/blueprint/requirements.md"
+    },
+    {
+      "path": "docs/blueprint/architecture.md",
+      "purpose": "Architecture project output",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/blueprint/architecture.md"
+    },
+    {
+      "path": "docs/blueprint/project-plan.md",
+      "purpose": "Planning project output",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/blueprint/project-plan.md"
+    },
+    {
+      "path": "docs/blueprint/coding-plan.md",
+      "purpose": "Coding project output / implementation specification",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/blueprint/coding-plan.md"
+    },
+    {
+      "path": "docs/blueprint/review-report.md",
+      "purpose": "Review project output",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/blueprint/review-report.md"
+    },
+    {
+      "path": "docs/blueprint/test-plan.md",
+      "purpose": "Test project output",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/blueprint/test-plan.md"
+    },
+    {
+      "path": "docs/blueprint/security-assessment.md",
+      "purpose": "Security project output",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/blueprint/security-assessment.md"
+    },
+    {
+      "path": "docs/blueprint/release-plan.md",
+      "purpose": "Release project output",
+      "mandatory": true,
+      "kind": "markdown",
+      "destination": "docs/blueprint/release-plan.md"
+    },
+    {
+      "path": "agents/requirements/AGENT.md",
+      "purpose": "Requirements permanent specialist identity",
+      "mandatory": true,
+      "kind": "agent_identity",
+      "destination": "agents/requirements/AGENT.md"
+    },
+    {
+      "path": "agents/requirements/CURSOR_SPECIALIST_PROMPT.md",
+      "purpose": "Requirements project-specific Cursor specialist prompt",
+      "mandatory": true,
+      "kind": "specialist_prompt",
+      "destination": "agents/requirements/CURSOR_SPECIALIST_PROMPT.md"
+    },
+    {
+      "path": "agents/architecture/AGENT.md",
+      "purpose": "Architecture permanent specialist identity",
+      "mandatory": true,
+      "kind": "agent_identity",
+      "destination": "agents/architecture/AGENT.md"
+    },
+    {
+      "path": "agents/architecture/CURSOR_SPECIALIST_PROMPT.md",
+      "purpose": "Architecture project-specific Cursor specialist prompt",
+      "mandatory": true,
+      "kind": "specialist_prompt",
+      "destination": "agents/architecture/CURSOR_SPECIALIST_PROMPT.md"
+    },
+    {
+      "path": "agents/planning/AGENT.md",
+      "purpose": "Project Planning permanent specialist identity",
+      "mandatory": true,
+      "kind": "agent_identity",
+      "destination": "agents/planning/AGENT.md"
+    },
+    {
+      "path": "agents/planning/CURSOR_SPECIALIST_PROMPT.md",
+      "purpose": "Project Planning project-specific Cursor specialist prompt",
+      "mandatory": true,
+      "kind": "specialist_prompt",
+      "destination": "agents/planning/CURSOR_SPECIALIST_PROMPT.md"
+    },
+    {
+      "path": "agents/coding/AGENT.md",
+      "purpose": "Coding permanent specialist identity",
+      "mandatory": true,
+      "kind": "agent_identity",
+      "destination": "agents/coding/AGENT.md"
+    },
+    {
+      "path": "agents/coding/CURSOR_SPECIALIST_PROMPT.md",
+      "purpose": "Coding project-specific Cursor specialist prompt",
+      "mandatory": true,
+      "kind": "specialist_prompt",
+      "destination": "agents/coding/CURSOR_SPECIALIST_PROMPT.md"
+    },
+    {
+      "path": "agents/reviewer/AGENT.md",
+      "purpose": "Review permanent specialist identity",
+      "mandatory": true,
+      "kind": "agent_identity",
+      "destination": "agents/reviewer/AGENT.md"
+    },
+    {
+      "path": "agents/reviewer/CURSOR_SPECIALIST_PROMPT.md",
+      "purpose": "Review project-specific Cursor specialist prompt",
+      "mandatory": true,
+      "kind": "specialist_prompt",
+      "destination": "agents/reviewer/CURSOR_SPECIALIST_PROMPT.md"
+    },
+    {
+      "path": "agents/test/AGENT.md",
+      "purpose": "Test permanent specialist identity",
+      "mandatory": true,
+      "kind": "agent_identity",
+      "destination": "agents/test/AGENT.md"
+    },
+    {
+      "path": "agents/test/CURSOR_SPECIALIST_PROMPT.md",
+      "purpose": "Test project-specific Cursor specialist prompt",
+      "mandatory": true,
+      "kind": "specialist_prompt",
+      "destination": "agents/test/CURSOR_SPECIALIST_PROMPT.md"
+    },
+    {
+      "path": "agents/security/AGENT.md",
+      "purpose": "Security permanent specialist identity",
+      "mandatory": true,
+      "kind": "agent_identity",
+      "destination": "agents/security/AGENT.md"
+    },
+    {
+      "path": "agents/security/CURSOR_SPECIALIST_PROMPT.md",
+      "purpose": "Security project-specific Cursor specialist prompt",
+      "mandatory": true,
+      "kind": "specialist_prompt",
+      "destination": "agents/security/CURSOR_SPECIALIST_PROMPT.md"
+    },
+    {
+      "path": "agents/release/AGENT.md",
+      "purpose": "Release permanent specialist identity",
+      "mandatory": true,
+      "kind": "agent_identity",
+      "destination": "agents/release/AGENT.md"
+    },
+    {
+      "path": "agents/release/CURSOR_SPECIALIST_PROMPT.md",
+      "purpose": "Release project-specific Cursor specialist prompt",
+      "mandatory": true,
+      "kind": "specialist_prompt",
+      "destination": "agents/release/CURSOR_SPECIALIST_PROMPT.md"
+    },
+    {
+      "path": "specialist-manifest.json",
+      "purpose": "Coordinator map of specialist identities, prompts and outputs",
+      "mandatory": true,
+      "kind": "manifest",
+      "destination": "specialist-manifest.json"
+    },
+    {
+      "path": ".cursor/rules/architecture.mdc",
+      "purpose": "Short always-on architecture rule",
+      "mandatory": true,
+      "kind": "rule",
+      "destination": ".cursor/rules/architecture.mdc"
+    },
+    {
+      "path": ".cursor/rules/implementation-workflow.mdc",
+      "purpose": "Short always-on workflow rule",
+      "mandatory": true,
+      "kind": "rule",
+      "destination": ".cursor/rules/implementation-workflow.mdc"
+    },
+    {
+      "path": ".cursor/rules/evidence-safety.mdc",
+      "purpose": "Short always-on evidence rule",
+      "mandatory": true,
+      "kind": "rule",
+      "destination": ".cursor/rules/evidence-safety.mdc"
+    },
+    {
+      "path": ".cursor/skills/implement-mvp/SKILL.md",
+      "purpose": "On-demand MVP implementation skill",
+      "mandatory": true,
+      "kind": "skill",
+      "destination": ".cursor/skills/implement-mvp/SKILL.md"
+    },
+    {
+      "path": ".cursor/skills/verify-personal-notes-manager/SKILL.md",
+      "purpose": "On-demand verification skill",
+      "mandatory": true,
+      "kind": "skill",
+      "destination": ".cursor/skills/verify-personal-notes-manager/SKILL.md"
+    },
+    {
+      "path": ".cursor/skills/review-security/SKILL.md",
+      "purpose": "On-demand security review skill",
+      "mandatory": true,
+      "kind": "skill",
+      "destination": ".cursor/skills/review-security/SKILL.md"
+    },
+    {
+      "path": ".cursor/hooks.json",
+      "purpose": "Optional hooks stub — do not overwrite existing",
+      "mandatory": false,
+      "kind": "optional",
+      "destination": ".cursor/hooks.json"
+    },
+    {
+      "path": ".cursor/BUGBOT.md",
+      "purpose": "Optional Bugbot notes",
+      "mandatory": false,
+      "kind": "optional",
+      "destination": ".cursor/BUGBOT.md"
+    },
+    {
+      "path": "docs/optional-extensions.md",
+      "purpose": "Optional PStack/extension guidance",
+      "mandatory": false,
+      "kind": "optional",
+      "destination": "docs/optional-extensions.md"
+    },
+    {
+      "path": "diagrams/flowchart.mmd",
+      "purpose": "System context",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/flowchart.mmd"
+    },
+    {
+      "path": "diagrams/er.mmd",
+      "purpose": "Entity relationship",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/er.mmd"
+    },
+    {
+      "path": "diagrams/sequence.mmd",
+      "purpose": "Sequence",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/sequence.mmd"
+    },
+    {
+      "path": "diagrams/deployment.mmd",
+      "purpose": "Deployment",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/deployment.mmd"
+    },
+    {
+      "path": "diagrams/agent_interaction.mmd",
+      "purpose": "Agent interaction",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/agent_interaction.mmd"
+    },
+    {
+      "path": "diagrams/uml-class.puml",
+      "purpose": "UML — class",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/uml-class.puml"
+    },
+    {
+      "path": "diagrams/uml-usecase.puml",
+      "purpose": "UML — usecase",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/uml-usecase.puml"
+    },
+    {
+      "path": "diagrams/uml-sequence.puml",
+      "purpose": "UML — sequence",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/uml-sequence.puml"
+    },
+    {
+      "path": "diagrams/uml-component.puml",
+      "purpose": "UML — component",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/uml-component.puml"
+    },
+    {
+      "path": "diagrams/class.puml",
+      "purpose": "diagrams/class.puml",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/class.puml"
+    },
+    {
+      "path": "diagrams/usecase.puml",
+      "purpose": "diagrams/usecase.puml",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/usecase.puml"
+    },
+    {
+      "path": "diagrams/component.puml",
+      "purpose": "diagrams/component.puml",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/component.puml"
+    },
+    {
+      "path": "diagrams/components.mmd",
+      "purpose": "diagrams/components.mmd",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/components.mmd"
+    },
+    {
+      "path": "diagrams/sequence-save.mmd",
+      "purpose": "diagrams/sequence-save.mmd",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/sequence-save.mmd"
+    },
+    {
+      "path": "diagrams/sequence-save.puml",
+      "purpose": "diagrams/sequence-save.puml",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/sequence-save.puml"
+    },
+    {
+      "path": "diagrams/system-context.mmd",
+      "purpose": "diagrams/system-context.mmd",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/system-context.mmd"
+    },
+    {
+      "path": "diagrams/sequence-import.mmd",
+      "purpose": "diagrams/sequence-import.mmd",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/sequence-import.mmd"
+    },
+    {
+      "path": "diagrams/module-interaction.mmd",
+      "purpose": "diagrams/module-interaction.mmd",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/module-interaction.mmd"
+    },
+    {
+      "path": "diagrams/architecture-fence-1.mmd",
+      "purpose": "architecture fence 1 (mermaid)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-1.mmd"
+    },
+    {
+      "path": "diagrams/architecture-fence-2.mmd",
+      "purpose": "architecture fence 2 (mermaid)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-2.mmd"
+    },
+    {
+      "path": "diagrams/architecture-fence-3.mmd",
+      "purpose": "architecture fence 3 (mermaid)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-3.mmd"
+    },
+    {
+      "path": "diagrams/architecture-fence-4.mmd",
+      "purpose": "architecture fence 4 (mermaid)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-4.mmd"
+    },
+    {
+      "path": "diagrams/architecture-fence-5.mmd",
+      "purpose": "architecture fence 5 (mermaid)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-5.mmd"
+    },
+    {
+      "path": "diagrams/architecture-fence-6.mmd",
+      "purpose": "architecture fence 6 (mermaid)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-6.mmd"
+    },
+    {
+      "path": "diagrams/architecture-fence-7.puml",
+      "purpose": "architecture fence 7 (plantuml)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-7.puml"
+    },
+    {
+      "path": "diagrams/architecture-fence-8.puml",
+      "purpose": "architecture fence 8 (plantuml)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-8.puml"
+    },
+    {
+      "path": "diagrams/architecture-fence-9.puml",
+      "purpose": "architecture fence 9 (plantuml)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-9.puml"
+    },
+    {
+      "path": "diagrams/architecture-fence-10.puml",
+      "purpose": "architecture fence 10 (plantuml)",
+      "mandatory": true,
+      "kind": "diagram",
+      "destination": "diagrams/architecture-fence-10.puml"
+    }
+  ],
+  "apply_policy": {
+    "existing_repo": "Never overwrite existing Cursor config without explicit approval",
+    "prefer": "additive distinct filenames"
+  }
+}

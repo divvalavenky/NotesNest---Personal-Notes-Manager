@@ -1,0 +1,10 @@
+---
+description: Evidence and safety rules for Personal Notes Manager
+alwaysApply: true
+---
+
+# Evidence & safety
+
+- Never claim tests passed or security cleared without evidence artifacts.
+- Never claim production deployment without ops evidence.
+- Owner-scope authorization on mutating operations.

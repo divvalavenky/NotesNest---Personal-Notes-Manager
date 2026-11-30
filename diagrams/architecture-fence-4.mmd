@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor Owner
+  participant UI as Workspace UI
+  participant Domain as Domain rules
+  participant Repo as NotesRepository
+  participant IDB as IndexedDB
+  Owner->>UI: Save
+  UI->>Domain: validate draft
+  alt invalid
+    Domain-->>UI: field errors
+    UI-->>Owner: message, stored note unchanged
+  else valid
+    UI->>Repo: create or updateContent
+    Repo->>IDB: readwrite transaction
+    alt aborted or quota
+      IDB-->>Repo: failure
+      Repo-->>UI: write_failed
+      UI-->>Owner: error, last good library remains
+    else committed
+      IDB-->>Repo: note
+      Repo-->>UI: note
+      UI-->>Owner: library shows the saved note
+    end
+  end

@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "hooks": {},
+  "_comment": "Optional. Only apply if the target repo wants Cursor hooks; do not overwrite existing hooks.json without approval."
+}

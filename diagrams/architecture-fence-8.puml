@@ -1,0 +1,12 @@
+@startuml
+package "Browser origin" {
+  [Workspace UI]
+  [Domain]
+  [NotesRepository]
+  database "IndexedDB notes" as IDB
+}
+[Workspace UI] --> [Domain]
+[Workspace UI] --> [NotesRepository]
+[NotesRepository] --> IDB
+[Local JSON file] <-- [Workspace UI]
+@enduml

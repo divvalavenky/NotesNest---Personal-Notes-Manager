@@ -1,0 +1,17 @@
+erDiagram
+  LIBRARY ||--o{ NOTE : contains
+  EXPORT_DOCUMENT ||--o{ NOTE : snapshots
+  NOTE {
+    string id
+    string title
+    string body
+    string category
+    boolean pinned
+    string created_at
+    string updated_at
+  }
+  EXPORT_DOCUMENT {
+    string format
+    int format_version
+    string exported_at
+  }

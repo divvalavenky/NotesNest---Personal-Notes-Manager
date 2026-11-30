@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "coordinator": "CURSOR_MASTER_EXECUTION_PROMPT.md",
+  "project_context": "PROJECT_CONTEXT.md",
+  "blueprint": "docs/Project-Development-Blueprint.md",
+  "documentation_excluded_from_cursor_workflow": true,
+  "specialists": [
+    {
+      "id": "requirements",
+      "label": "Requirements",
+      "agent_md": "agents/requirements/AGENT.md",
+      "specialist_prompt": "agents/requirements/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/requirements.md",
+      "upstream": [],
+      "next": "architecture"
+    },
+    {
+      "id": "architecture",
+      "label": "Architecture",
+      "agent_md": "agents/architecture/AGENT.md",
+      "specialist_prompt": "agents/architecture/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/architecture.md",
+      "upstream": [
+        "requirements"
+      ],
+      "next": "planning"
+    },
+    {
+      "id": "planning",
+      "label": "Project Planning",
+      "agent_md": "agents/planning/AGENT.md",
+      "specialist_prompt": "agents/planning/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/project-plan.md",
+      "upstream": [
+        "requirements",
+        "architecture"
+      ],
+      "next": "coding"
+    },
+    {
+      "id": "coding",
+      "label": "Coding",
+      "agent_md": "agents/coding/AGENT.md",
+      "specialist_prompt": "agents/coding/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/coding-plan.md",
+      "upstream": [
+        "requirements",
+        "architecture",
+        "planning"
+      ],
+      "next": "reviewer"
+    },
+    {
+      "id": "reviewer",
+      "label": "Review",
+      "agent_md": "agents/reviewer/AGENT.md",
+      "specialist_prompt": "agents/reviewer/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/review-report.md",
+      "upstream": [
+        "requirements",
+        "architecture",
+        "planning",
+        "coding"
+      ],
+      "next": "test"
+    },
+    {
+      "id": "test",
+      "label": "Test",
+      "agent_md": "agents/test/AGENT.md",
+      "specialist_prompt": "agents/test/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/test-plan.md",
+      "upstream": [
+        "requirements",
+        "architecture",
+        "planning",
+        "coding",
+        "reviewer"
+      ],
+      "next": "security"
+    },
+    {
+      "id": "security",
+      "label": "Security",
+      "agent_md": "agents/security/AGENT.md",
+      "specialist_prompt": "agents/security/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/security-assessment.md",
+      "upstream": [
+        "requirements",
+        "architecture",
+        "planning",
+        "coding",
+        "reviewer",
+        "test"
+      ],
+      "next": "release"
+    },
+    {
+      "id": "release",
+      "label": "Release",
+      "agent_md": "agents/release/AGENT.md",
+      "specialist_prompt": "agents/release/CURSOR_SPECIALIST_PROMPT.md",
+      "project_output": "docs/blueprint/release-plan.md",
+      "upstream": [
+        "architecture",
+        "planning",
+        "coding",
+        "test",
+        "security"
+      ],
+      "next": null
+    }
+  ],
+  "sequence": [
+    "requirements",
+    "architecture",
+    "planning",
+    "coding",
+    "reviewer",
+    "test",
+    "security",
+    "release"
+  ],
+  "sequential_gates": {
+    "test_before_security": true,
+    "security_before_release": true
+  }
+}

@@ -1,0 +1,151 @@
+# PROJECT_CONTEXT — Personal Notes Manager
+
+Shared Project Context for the Coordinator and eight specialists.
+
+## Project identity
+
+- Name: Personal Notes Manager
+- Description: Build a lightweight web application that allows users to create, edit, organize and search personal notes in one place.
+- Users: Students, professionals and individual users (approved PRD locks v1 audience to owner Venky alone).
+- Scope: Create and edit notes; Delete notes; Organize notes using categories; Search notes by title and content; Pin important notes; View recently updated notes; Export (Must); Import (Should, gated until B9 / FEAT-020 / T-016).
+- Preferred stack: React 18 + TypeScript + Vite + plain CSS; Vitest/Testing Library/fake-indexeddb; IndexedDB `personal-notes` / object store `notes` (keyPath `id`); no application server; UTF-8 download + file input for export/import.
+- Repository type: NEW_REPOSITORY (enablement pack extracted at repo root; app not yet implemented).
+
+## Artifact versions
+
+- Requirements: `docs/blueprint/requirements.md` **v1.1** (Stage 1 validated 2026-11-30; owner-approved)
+- Architecture: `docs/blueprint/architecture.md` **v1.1** (Stage 2 validated 2026-11-30)
+- Project Planning: `docs/blueprint/project-plan.md` **v1.1** (Stage 3 validated 2026-11-30)
+- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 implemented under `personal-notes/`; B9 Import gated)
+- Review: `docs/blueprint/review-report.md` (**missing** — placeholder `_Missing._`)
+- Test: `docs/blueprint/test-plan.md` (approved plan present; not executed)
+- Security: `docs/blueprint/security-assessment.md` (approved assessment present; not executed against app)
+- Release: `docs/blueprint/release-plan.md` (approved plan present; not released)
+
+## Approved decisions
+
+- Product complexity for build: **small** (PRD + discovery + owner 2026-11-30); enterprise card label is metadata only.
+- Architecture: local SPA modular monolith; IndexedDB system of record (ADR-005); React 18 + TypeScript + Vite + plain CSS; Vitest / Testing Library / `fake-indexeddb`.
+- No accounts, sync, or remote notes API (ADR-001, ADR-002, ADR-007).
+- First usable build = **export-only MVP**; Import UI deferred until B9 / FEAT-020 / T-016 explicitly approved (ADR-003, owner-confirmed).
+- Plain text bodies; case-sensitive category labels after trim.
+- Import replaces whole library after confirm (not merge) when import ships.
+- Dirty leave/switch guard covers title, body, and category (FR-015 / AC-005, requirements v1.1).
+- Length limits measured as JavaScript UTF-16 code units (owner-approved assumption).
+- PRD §10 `[object Object]` contradiction records: **ignore**; no extra constraints (owner-confirmed).
+- Local reset after confirm is EC-021 recovery UX, not a primary library feature.
+- Loopback static hosting (`127.0.0.1`); no cloud deploy / service worker in v1 (ADR-007).
+- Build order: domain tests → repository tests → Must UI including export → AC-mapped UI tests → ADR-004 security checklist → Import UI (Should) last (ADR-004 / ADR-003).
+- Planning task graph T-001–T-015 = MVP (coding B1–B8); T-016 = B9 only after approval. No dependency-order redesign in Stage 3.
+
+## Assumptions
+
+- Audience is owner (Venky) only for v1.
+- Current desktop Chrome or Firefox is sufficient; no exact version mandated.
+- UTF-16 code-unit length limits (title 200, body 100,000, category 40, search query 200).
+- Category filter list = distinct stored labels only; no dedicated Uncategorized filter bucket.
+- Pack files live in the working tree; commit/push of pack pending owner preference for remote collaboration.
+
+## Open questions
+
+### Resolved by owner (2026-11-30 IST)
+
+1. First usable build = **export-only MVP**; Import UI deferred until B9 / FEAT-020 / T-016.
+2. Ignore PRD §10 `[object Object]` contradiction records; no extra constraints.
+3. Complexity = **small** (enterprise card label is metadata mismatch only).
+4. Plain text; case-sensitive categories; replace-on-import; UTF-16 length units; dirty guard includes category — approved with requirements / owner decisions.
+
+Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Project plan v1.1 **validated** against both.
+
+### Remaining (non-blocking)
+
+5. Exact desktop browser version pin beyond current Chrome/Firefox — none required; escalate only if owner later mandates one.
+
+## Current execution stage
+
+**Stage 4 — Coding Specialist** MVP B1–B8 implemented under `personal-notes/` (branch `cursor/mvp-b1-b8-035c`). Local typecheck / vitest (70) / build evidence recorded by Coding — not Test/Security/Release clearance. Ready for **Review**. Import (B9 / T-016) remains gated.
+
+## Handoffs / blockers / verification evidence
+
+### Structured handoff — Requirements → Architecture
+
+| Field | Value |
+| --- | --- |
+| Specialist | Requirements Specialist |
+| Work completed | Validated FRs/NFRs, stories, ACs, BRs, journeys, edge cases, data/integration, traceability against AGENTS.md scope and PRD v1; classified pack open questions; requirements v1.1 clarifications |
+| Output path | `docs/blueprint/requirements.md` |
+| Artifact version | **1.1** (Stage 1 validated) |
+| Decisions recorded | small complexity for build; owner-only audience; export Must / import Should; replace-on-import; case-sensitive categories; plain text; dirty guard includes category; UTF-16 length units assumed |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | Resolved (pause 1–3 + approved assumptions) |
+| Outstanding issues | Review artifact still missing (later stage); target app not implemented |
+| Downstream dependencies | Architecture confirms ADRs against requirements v1.1 |
+| Recommended next specialist | **Architecture** (complete) |
+
+### Structured handoff — Architecture → Project Planning
+
+| Field | Value |
+| --- | --- |
+| Specialist | Architecture Specialist |
+| Work completed | Stage 2 validation of architecture against requirements v1.1 and owner decisions; confirmed stack, four modules, IndexedDB design, ADRs 001–007, and diagram consistency; updated architecture.md to v1.1; closed resolved open questions; no redesign required |
+| Output path | `docs/blueprint/architecture.md` |
+| Artifact version | **1.1** (Stage 2 validated) |
+| Input artifacts | `docs/blueprint/requirements.md` v1.1 (owner-approved); owner decisions 2026-11-30; `PROJECT_CONTEXT.md` Requirements handoff |
+| Decisions recorded | Stack confirmed (React 18 + TS + Vite + IndexedDB `personal-notes`/`notes`); export-only MVP (ADR-003); Import UI gated until B9 / FEAT-020; PRD §10 ignored; complexity small / enterprise label metadata-only; plain text; case-sensitive categories; replace-on-import; UTF-16 units; dirty guard includes category; ADR-001–007 accepted |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** for Architecture. Non-blocking: optional exact browser version pin (none required). |
+| Outstanding issues | Review artifact still missing (later stage); target app not implemented; diagrams under `diagrams/` remain aligned with architecture fences (Import shown in full design; MVP hides control) |
+| Downstream dependencies | Planning must batch Must + export first; keep Import as B9 / FEAT-020 / T-016 until explicit approval; preserve NotesRepository + export contracts; map build order to ADR-003 / ADR-004; do not add server, auth, sync, or agent SDK |
+| Recommended next specialist | **Project Planning** (complete) |
+
+### Structured handoff — Project Planning → Coding
+
+| Field | Value |
+| --- | --- |
+| Specialist | Project Planning Specialist |
+| Work completed | Stage 3 validation of project plan against requirements v1.1 and architecture v1.1; confirmed modules (4 runtime + MOD-HOST scaffold), features FEAT-001–019 MVP / FEAT-020 gated, tasks T-001–T-015 MVP / T-016 gated, dependency graph, milestones M1–M4 MVP / M5 Import, sequence aligned to architecture §20 and coding batches B1–B8 / B9; closed owner-resolved open questions; no task-graph redesign |
+| Output path | `docs/blueprint/project-plan.md` |
+| Artifact version | **1.1** (Stage 3 validated) |
+| Input artifacts | `docs/blueprint/requirements.md` v1.1; `docs/blueprint/architecture.md` v1.1; Architecture → Planning handoff; owner decisions 2026-11-30 |
+| Decisions recorded | Export-only MVP = T-001–T-015 / B1–B8; Import = B9 / FEAT-020 / T-016 until explicit approval; `parseExport` + `replaceLibrary` built/tested in MVP with Import control hidden; stack/modules/ADRs unchanged from architecture v1.1; complexity small; PRD §10 ignored |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** for Planning. Non-blocking: optional exact browser version pin (none required). |
+| Outstanding issues | Review artifact still missing (later stage); formal Test/Security/Release not run |
+| Downstream dependencies | Coding executes sequenced work packages below; stop after B8 / T-015 unless Import approved; preserve NotesRepository + export contracts; map tests to Must AC ids; no server/auth/sync/agent SDK |
+| Recommended next specialist | **Coding** (complete for MVP) |
+
+### Structured handoff — Coding → Review
+
+| Field | Value |
+| --- | --- |
+| Specialist | Coding Specialist |
+| Work completed | Implemented Personal Notes Manager MVP (B1–B8 / T-001–T-015) under `personal-notes/`; Import UI not started (`IMPORT_ENABLED = false`) |
+| Output path | `personal-notes/` (app); `docs/blueprint/coding-plan.md` (implementation notes); branch `cursor/mvp-b1-b8-035c` |
+| Artifact version | coding-plan.md (execution notes updated for B1–B8) |
+| Input artifacts | requirements.md v1.1; architecture.md v1.1; project-plan.md v1.1; coding-plan.md |
+| Decisions recorded | Export-only MVP; stack as architecture; `tsc -b` + Vite build; BroadcastChannel polyfill in Vitest setup; production CSP on build HTML only |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** blocking Review. Import remains gated until explicit B9 approval. |
+| Outstanding issues | Formal Test stage not executed; Security not cleared; not deployed; enablement-pack root files remain alongside app |
+| Downstream dependencies | Review inspects MVP against requirements/architecture; then Test; Security after Test approval |
+| Recommended next specialist | **Review** |
+
+#### Sequenced work packages for Coding (Must + export first; Import gated)
+
+| Package | Milestone | Tasks | Coding batch | Scope |
+| --- | --- | --- | --- | --- |
+| WP-1 | M1 | T-001 | B1 | Scaffold Vite + React 18 + TS on loopback; Vitest / Testing Library / fake-indexeddb; no notes HTTP |
+| WP-2 | M1 | T-002 | B2 | Note model + VR-001–VR-007 validators with unit tests |
+| WP-3 | M1 | T-003, T-004 | B3 | `selectVisible` / sort + `buildExport` / `parseExport` with unit tests (parallel after T-002) |
+| WP-4 | M2 | T-005, T-006 | B4 | IndexedDB `NotesRepository` + failure/transaction tests |
+| WP-5 | M3 | T-007, T-008 | B5 | Workspace shell, session state, create/edit, dirty guard (title/body/category) |
+| WP-6 | M3 | T-009, T-010 | B6 | Organize/find (delete, category, search, pin, Recent) + export download + failure/unreadable/reset UI |
+| WP-7 | M3 | T-011, T-012 | B7 | Multi-tab BroadcastChannel + keyboard / narrow layout |
+| WP-8 | M4 | T-013, T-014, T-015 | B8 | Must AC-mapped UI tests + ADR-004 security checklist + local run notes — **MVP stop** |
+| WP-9 | M5 | T-016 | B9 | Import control, confirm, replace — **gated**; start only after explicit approval |
+
+Parallel windows (unchanged): after T-002 → T-003 / T-004 / T-005; after T-003+T-005 → T-006 beside T-007; T-010 beside T-008/T-009 only when export/banners are separate components.
+
+- Coordinator instruction understanding report: `CURSOR_INSTRUCTION_UNDERSTANDING_REPORT.md`.
+- Blockers: **none** for Coding MVP start. Import remains gated.
+- Verification evidence: none for target app (not implemented). Planning validation evidence = document cross-check against requirements v1.1 + architecture v1.1 + owner decisions; no runtime/build measurements.

@@ -1,0 +1,10 @@
+flowchart TB
+  subgraph machine [Owner machine]
+    browser[Chrome or Firefox]
+    staticSrv[Static files on 127.0.0.1]
+    idb[(IndexedDB for that origin)]
+    backup[JSON backup the owner copies]
+  end
+  browser --> staticSrv
+  browser --> idb
+  browser --> backup
