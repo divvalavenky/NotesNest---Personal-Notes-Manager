@@ -167,4 +167,23 @@ describe("buildExport / parseExport", () => {
       expect(result.error).toMatch(/32 million/);
     }
   });
+
+  it("REV-SEC-R-001 / SV-003 rejects __proto__ on document and note via key allowlist", () => {
+    // Raw JSON strings: object-literal __proto__ is not an own key; JSON.parse yields one.
+    const docText =
+      '{"format":"personal-notes-export","format_version":1,"exported_at":"2024-06-01T00:00:00.000Z","notes":[],"__proto__":{"x":1}}';
+    const docResult = parseExport(docText);
+    expect(docResult.ok).toBe(false);
+    if (!docResult.ok) {
+      expect(docResult.error).toMatch(/Unknown keys/);
+    }
+
+    const noteText =
+      '{"format":"personal-notes-export","format_version":1,"exported_at":"2024-06-01T00:00:00.000Z","notes":[{"id":"n1","title":"Title","body":"Body","category":"Work","pinned":true,"created_at":"2024-01-01T00:00:00.000Z","updated_at":"2024-01-02T00:00:00.000Z","__proto__":{"x":1}}]}';
+    const noteResult = parseExport(noteText);
+    expect(noteResult.ok).toBe(false);
+    if (!noteResult.ok) {
+      expect(noteResult.error).toMatch(/Unknown keys/);
+    }
+  });
 });

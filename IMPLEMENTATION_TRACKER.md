@@ -27,13 +27,14 @@ Not Started · In Progress · Blocked · Implemented · Testing · Failed · Ver
 | Coding | T-014 | MOD-HOST | Implemented | `SECURITY.md`, CSP meta + preview headers | build + curl preview | SEC-005 headers on preview; audit in SECURITY.md | Security re-verify | Review → Security |
 | Coding | T-015 | MOD-HOST | Implemented | `README.md` | docs | SEC-006/008 plaintext + preview-origin notes | Security re-verify | Review → Security |
 | Coding | T-016 | MOD-UI | Not Started | — | — | — | Import gated | Wait for approval |
-| Coding | SEC-001 | MOD-DOMAIN | Implemented | `validate.ts` + tests | Coding unit tests | id 81/5000 reject; 1/80 pass; timestamp ≤30 | Security re-verify | Review → Security |
-| Coding | SEC-003 | MOD-DOMAIN | Implemented | `exportDocument.ts` + tests | Coding unit tests | 5001 reject; 5000 pass; 32 MiB / 32M sum | Security re-verify | Review → Security |
-| Review | Stage 5 | — | Completed | `docs/blueprint/review-report.md` | code + local gates | review-report.md v1.0 | none blocking | Done |
+| Coding | SEC-001 | MOD-DOMAIN | Testing | `validate.ts` + tests | Test re-evidence SV-001 | id 81/5000 reject; 1/80 pass; timestamp ≤30 | Security re-verify | Security |
+| Coding | SEC-003 | MOD-DOMAIN | Testing | `exportDocument.ts` + tests | Test re-evidence SV-003 | 5001 reject; 5000 pass; 32 MiB / 32M sum | Security re-verify | Security |
+| Review | Stage 5 | — | Completed | `docs/blueprint/review-report.md` | code + local gates | review-report.md v1.0 / v1.1 rem | none blocking | Done |
 | Test | Stage 6 | — | Verified | test-plan.md v1.1; validate/repo/UI tests | typecheck + 77 vitest + build | test-plan §5.1 / §14 | R-007 browser quota residual | Done (gate passed) |
-| Security | Stage 7 | — | Failed (gate) | security-assessment.md v2.0 | build/headers/audit/probes | built_app_cleared **false** | awaiting re-verify after Coding | Coding remediations shipped → re-check |
+| Test | SEC re-evidence | — | Verified | test-plan.md **v1.2**; REV-SEC-R-001/002 | typecheck + **87** vitest + build | test-plan §5.2 / §15 | R-007 residual | **Security may re-start** |
+| Security | Stage 7 | — | Failed (gate) | security-assessment.md v2.0 | build/headers/audit/probes | built_app_cleared **false** | awaiting re-verify after Test | **Security re-verify next** |
 
-Statuses **Verified** require Stage 6/Security command evidence (not Coding-only green). SEC-001/003 are **Implemented** by Coding only — Security re-verification still required. Coding does **not** claim Security cleared.
+Statuses **Verified** require Stage 6/Security command evidence (not Coding-only green). SEC-001/003 Test-re-evidenced as **Testing** pending Security re-verification. Coding/Test do **not** claim Security cleared.
 
 ## Sequence gates
 
@@ -42,8 +43,8 @@ Statuses **Verified** require Stage 6/Security command evidence (not Coding-only
 | Instruction understanding report confirmed | Coding | Done (prior) |
 | Coding MVP B1–B8 | Review | Done (local evidence) |
 | Review report vs requirements/architecture | Test | Done (v1.0; handoff to Test) |
-| Test stage completed + approved | Security | **Done** (test-plan v1.1; MVP automated approved) |
-| Security stage completed + approved | Release | **Blocked** — Stage 7 v2.0 open blockers remediated in code; **re-verification pending** |
+| Test stage completed + approved | Security | **Done** (test-plan v1.1 MVP; v1.2 SEC re-evidence approved) |
+| Security stage completed + approved | Release | **Blocked** — Stage 7 v2.0; code remediated + Test re-evidenced; **Security re-verification pending** |
 
 ## Session resume notes
 
@@ -52,3 +53,5 @@ Statuses **Verified** require Stage 6/Security command evidence (not Coding-only
 - Test (2026-11-30 Asia/Calcutta): Stage 6 — `npm run typecheck` exit 0; `npm test` **77** passed; `npm run build` exit 0 + CSP. Closed REV-R-003/004 automated. Real-browser quota **blocked**. MVP Test **approved**.
 - Security (2026-11-30 Asia/Calcutta): Stage 7 — SEC-001/003 **open release blockers**; SEC-005–008 recommended. **Release must not start.**
 - Coding remediation (2026-11-30 Asia/Calcutta): branch `cursor/sec-remediation-001-003-d4f2` — SEC-001/003/005–008. Local: typecheck 0; vitest **85**; build 0; preview CSP+XFO. **Security not cleared.** Next: **Review**.
+- Review remediation re-check (2026-11-30): review-report.md v1.1 §9. No blocking Coding rework. Review-local vitest **85**. Next: **Test**.
+- Test SEC re-evidence (2026-11-30 18:54 IST Asia/Calcutta): PR #5 — typecheck 0; vitest **87**; build 0; SEC-001/003 + REV-SEC-R-001/002 **passed**. Test **approved**. Next: **Security** re-verify. **Do not start Release.**

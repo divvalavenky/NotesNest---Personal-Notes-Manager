@@ -18,8 +18,8 @@ Shared Project Context for the Coordinator and eight specialists.
 - Project Planning: `docs/blueprint/project-plan.md` **v1.1** (Stage 3 validated 2026-11-30)
 - Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC-001/003/005–008 remediation on `cursor/sec-remediation-001-003-d4f2`; B9 Import gated)
 - Review: `docs/blueprint/review-report.md` **v1.1** (Stage 5 Review + SEC-001/003 remediation re-review on PR #5, 2026-11-30)
-- Test: `docs/blueprint/test-plan.md` **v1.1** (Stage 6 executed 2026-11-30; MVP automated gate **approved**; **re-evidence pending** after SEC remediation)
-- Security: `docs/blueprint/security-assessment.md` **v2.0** (Stage 7: built app **not** cleared; SEC-001/003 were release blockers — Coding remediated; Review clear for Test re-run; **Security must re-verify**; this pass does **not** claim clearance)
+- Test: `docs/blueprint/test-plan.md` **v1.2** (Stage 6 MVP approved; SEC remediation re-evidence **approved** 2026-11-30 on PR #5 — Security may re-start)
+- Security: `docs/blueprint/security-assessment.md` **v2.0** (Stage 7: built app **not** cleared; SEC-001/003 remediated in code + Test re-evidenced; **Security must re-verify**; this pass does **not** claim clearance)
 - Release: `docs/blueprint/release-plan.md` (approved plan present; **blocked** until Security clears build)
 
 ## Approved decisions
@@ -63,7 +63,7 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 
 ## Current execution stage
 
-**Review remediation re-check complete** on PR #5 (`cursor/sec-remediation-001-003-d4f2`). SEC-001/003 code matches assessment remediations; Import still gated; no blocking Coding rework. Review-local: typecheck 0 / vitest **85** / build 0 — **not** Test or Security clearance. **Next: Test** re-evidence (SV-001/SV-003) → **Security** re-verification → Release only after clearance.
+**Test SEC remediation re-evidence complete** on PR #5 (`cursor/sec-remediation-001-003-d4f2`). Full suite **87** passed; SEC-001/SV-001 + SEC-003/SV-003 + REV-SEC-R-001/002 **passed**; Import still gated; residuals R-007 **blocked**, NFR-004 **designed**. Test **approves** Security re-start. **Next: Security** re-verification → Release only after clearance. Do **not** start Release.
 
 ## Handoffs / blockers / verification evidence
 
@@ -166,6 +166,26 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 | Coding remediations required | **No** for Test approval |
 | Test evidence | `npm run typecheck` exit 0; `npm test` **77** passed; `npm run build` exit 0 + CSP; see test-plan.md §5.1 / §14 |
 
+### Structured handoff — Test → Security (SEC remediation re-evidence)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Test Specialist |
+| Work completed | Re-ran automated gate on PR #5 after SEC-001/003 remediations; evidenced SV-001/SV-003; added + passed REV-SEC-R-001 (`__proto__`) and REV-SEC-R-002 (UUID create); updated test-plan to v1.2 |
+| Output path | `docs/blueprint/test-plan.md` |
+| Artifact version | **1.2** |
+| Input artifacts | review-report.md v1.1 §9; Coding → Review SEC handoff; `personal-notes/` on `cursor/sec-remediation-001-003-d4f2` |
+| Decisions recorded | SEC remediation automated Test **approved**; **Security may re-start**; Release still blocked until Security clears; Import remains gated |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** blocking Security re-verify |
+| Outstanding issues | R-007 real-browser quota **blocked**; NFR-004 unmeasured; optional Coding REV-R-001; B9 Import gated; Security not cleared; not deployed |
+| Downstream dependencies | **Security** re-verifies ADR-004 / SEC-001/003 against production build; do not start Release or B9 without clearance/approval |
+| Recommended next specialist | **Security** |
+| Coding remediations required | **No** |
+| Test evidence | typecheck 0; vitest **87** passed; build 0 + CSP; SEC filter 10 passed; see test-plan.md §5.2 / §15 |
+| Security cleared | **false** (Test does not clear) |
+| Release may start | **false** |
+
 ### Structured handoff — Coding → Review (SEC remediation)
 
 | Field | Value |
@@ -221,4 +241,4 @@ Parallel windows (unchanged): after T-002 → T-003 / T-004 / T-005; after T-003
 
 - Coordinator instruction understanding report: `CURSOR_INSTRUCTION_UNDERSTANDING_REPORT.md`.
 - Blockers: Release blocked until Security re-clears after SEC-001/003 remediation. Import remains gated. Residuals: R-007 real-browser quota; NFR-004 unmeasured.
-- Verification evidence (Review remediation re-check): typecheck exit 0; vitest **85** passed; build exit 0 on PR #5 head. Coding remediation also claimed preview CSP+XFO / audit — **Security must re-verify**. **Security/Release not cleared.**
+- Verification evidence (Test SEC re-evidence 2026-11-30 18:54 IST Asia/Calcutta): typecheck exit 0; vitest **87** passed; build exit 0 + CSP on PR #5; SEC-001/003 + REV-SEC-R-001/002 **passed**. **Security may re-start.** **Security/Release not cleared.**
