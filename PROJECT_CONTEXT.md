@@ -15,8 +15,8 @@ Shared Project Context for the Coordinator and eight specialists.
 
 - Requirements: `docs/blueprint/requirements.md` **v1.2** (Import enablement delta 2026-11-30; prior v1.1 Stage 1 still baseline for Must)
 - Architecture: `docs/blueprint/architecture.md` **v1.2** (Import enablement delta 2026-11-30; ADR-003 gate lifted for B9; no stack redesign)
-- Project Planning: `docs/blueprint/project-plan.md` **v1.1** (Stage 3 validated 2026-11-30; **Import delta scheduling pending**)
-- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC-001/003/005–008 remediation; merged to `main` via PR #5; B9 Import **approved after Planning delta**)
+- Project Planning: `docs/blueprint/project-plan.md` **v1.2** (Import enablement delta 2026-11-30; T-016 / B9 scheduled for Coding)
+- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC-001/003/005–008 remediation; merged to `main` via PR #5; **B9 Import approved and Planning-cleared — start WP-9 / T-016**)
 - Review: `docs/blueprint/review-report.md` **v1.1** (Stage 5 Review + SEC-001/003 remediation re-review on PR #5, 2026-11-30)
 - Test: `docs/blueprint/test-plan.md` **v1.2** (Stage 6 MVP approved; SEC remediation re-evidence **approved** 2026-11-30 — Security may re-start)
 - Security: `docs/blueprint/security-assessment.md` **v2.1** (Stage 7 re-verify 2026-11-30: built export-only MVP **cleared**; SEC-001–SEC-008 closed; SEC-009 accepted)
@@ -115,7 +115,7 @@ Requirements v1.2 + Architecture v1.2 Import deltas staged. ADR-003 gate lift co
 | Decisions recorded | ADR-003 gate **lifted** for B9; FR-012 in scope; replace-not-merge; no merge-import; no new modules; React/Vite/IndexedDB stack unchanged; SEC-003 + SEC-001 caps mandatory on Import path; ConfirmDialog reuse; B9 = UI enablement + AC-027–AC-029 tests, not redesign |
 | Assumptions | See Assumptions section above (incl. EC-027; session chrome may remain after import; missing selected id clears) |
 | Open questions for owner | **None.** Non-blocking: optional browser version pin. |
-| Outstanding issues | Planning must un-gate / schedule T-016 / FEAT-020 / M5; Coding must not start B9 until Planning delta; Import not implemented / UI-tested / security-cleared / released; PR #7 (requirements on stale release branch) superseded by clean architecture branch carrying requirements v1.2 |
+| Outstanding issues | Planning must un-gate / schedule T-016 / FEAT-020 / M5; Coding must not start B9 until Planning delta; Import not implemented / UI-tested / security-cleared / released; requirements v1.2 already on `main` via PR #7 |
 | Downstream dependencies | Planning updates project-plan for T-016 / B9 start criteria, AC-mapped Import tests, and post-B9 Review→Test→Security→Release; preserve NotesRepository + export contracts; do not add server, auth, sync, merge-import, or agent SDK |
 | Recommended next specialist | **Project Planning** |
 
