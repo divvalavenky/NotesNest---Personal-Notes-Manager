@@ -18,11 +18,11 @@ This file is a **local design record** for the MVP production build. It is not a
 | No notes API | The app does not call a remote notes service. There is no application server for note CRUD. |
 | No note text in URLs | Note title/body/category are not placed in the URL query or path. |
 | No note text in production logs | The production bundle does not `console.log` note content. |
-| Destructive confirms | Delete and reset local library require an explicit confirm dialog. Escape/Cancel leave data unchanged. |
+| Destructive confirms | Delete, reset, and Import replace require an explicit confirm dialog. Escape/Cancel leave data unchanged. |
 | No login | No accounts, passwords, cookies, or identity provider were added. |
 | Compliance claim | **None.** This checklist does not claim GDPR/SOC2/HIPAA or similar compliance. |
 | Id / timestamp bounds (SEC-001) | `id` 1–80 after trim; timestamps strict UTC `YYYY-MM-DDTHH:mm:ss[.sss]Z` length ≤ 30; applied via `validateNote` on parse and `loadLibrary`. |
-| Export parse bounds (SEC-003) | Refuse text over 32 MiB before `JSON.parse`; max 5000 notes; max 32M code-unit sum of id+title+body+category; key allowlists; fail-closed. Import UI (B9) reuses the same `parseExport` caps before confirm → `replaceLibrary`. Import security re-verify is not claimed here. |
+| Export parse bounds (SEC-003) | Refuse text over 32 MiB before `JSON.parse`; max 5000 notes; max 32M code-unit sum of id+title+body+category; key allowlists; fail-closed. Import UI (B9) reuses the same `parseExport` caps before confirm → `replaceLibrary`. Formal Import clearance: `docs/blueprint/security-assessment.md` **v2.2** (this file is still not that clearance). |
 
 ## Dependency audit (SEC-007)
 
