@@ -19,8 +19,8 @@ Shared Project Context for the Coordinator and eight specialists.
 - Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 implemented under `personal-notes/`; B9 Import gated)
 - Review: `docs/blueprint/review-report.md` **v1.0** (Stage 5 Review 2026-11-30)
 - Test: `docs/blueprint/test-plan.md` **v1.1** (Stage 6 executed 2026-11-30; MVP automated gate **approved**)
-- Security: `docs/blueprint/security-assessment.md` (approved assessment present; **next** — not yet executed against app)
-- Release: `docs/blueprint/release-plan.md` (approved plan present; not released)
+- Security: `docs/blueprint/security-assessment.md` **v2.0** (Stage 7 executed 2026-11-30 against built MVP; **built app not cleared**)
+- Release: `docs/blueprint/release-plan.md` (approved plan present; **blocked** until Security clears build)
 
 ## Approved decisions
 
@@ -63,7 +63,7 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 
 ## Current execution stage
 
-**Stage 6 — Test Specialist** complete for export-only MVP automated gate. Vitest **77** passed; typecheck/build exit 0. REV-R-003/004 automated gaps closed. Residuals: real-browser AC-030 quota (R-007) **blocked**; NFR-004 unmeasured. Import (B9 / T-016) remains gated. Ready for **Security**.
+**Stage 7 — Security Specialist** complete for export-only MVP assessment. Test Stage 6 remained the prerequisite (approved). **Built app not cleared.** Medium open: SEC-001 (id/timestamp length caps), SEC-003 (parseExport size/count bounds). SEC-002 and SEC-004 closed in code. Lows SEC-005–SEC-008 recommended. Import (B9 / T-016) remains gated. **Release must not start.** Next: **Coding** remediations, then Review/Test/Security re-check.
 
 ## Handoffs / blockers / verification evidence
 
@@ -166,6 +166,24 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 | Coding remediations required | **No** for Test approval |
 | Test evidence | `npm run typecheck` exit 0; `npm test` **77** passed; `npm run build` exit 0 + CSP; see test-plan.md §5.1 / §14 |
 
+### Structured handoff — Security → Coding (Release blocked)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Security Specialist |
+| Work completed | Stage 7 independent security assessment of built export-only MVP after Test v1.1 approval; ADR-004 checklist verified with real build/header/audit/probe evidence |
+| Output path | `docs/blueprint/security-assessment.md` |
+| Artifact version | **2.0** (Stage 7 Security) |
+| Input artifacts | test-plan.md v1.1 (approved); review-report.md v1.0; requirements/architecture v1.1; `personal-notes/` |
+| Decisions recorded | Built app **not** cleared; Release **must not** start; SEC-001 + SEC-003 release blockers; SEC-002/004 closed; SEC-005–008 recommended lows; SEC-009 accepted plaintext residual |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** for this gate. Non-blocking: optional browser version pin |
+| Outstanding issues | SEC-001/003 required Coding; SEC-005–008 recommended; R-007 real-browser quota residual; NFR-004 unmeasured; B9 Import gated; not deployed |
+| Downstream dependencies | Coding remediates SEC-001/003 (and ideally lows) → Review/Test as needed → Security re-verification → **Release** |
+| Recommended next specialist | **Coding** |
+| Release may start | **No** |
+| Security evidence | `npm run build` exit 0 + CSP meta; preview `curl -sI` no CSP/`X-Frame-Options` headers; `npm audit --omit=dev` 0 vulns; full audit 3 dev (vitest/tinypool); probes: id len 81/5000 accepted; 5001 notes parse accepted; `__proto__` key rejected; see security-assessment.md §8 |
+
 #### Sequenced work packages for Coding (Must + export first; Import gated)
 
 | Package | Milestone | Tasks | Coding batch | Scope |
@@ -183,5 +201,5 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 Parallel windows (unchanged): after T-002 → T-003 / T-004 / T-005; after T-003+T-005 → T-006 beside T-007; T-010 beside T-008/T-009 only when export/banners are separate components.
 
 - Coordinator instruction understanding report: `CURSOR_INSTRUCTION_UNDERSTANDING_REPORT.md`.
-- Blockers: **none** for Security start. Import remains gated. Residuals: R-007 real-browser quota; NFR-004 unmeasured.
-- Verification evidence: Stage 6 Test — typecheck exit 0; vitest **77** passed; build exit 0 with CSP. Security/Release not cleared.
+- Blockers: **Release blocked** on Security — Coding must close SEC-001 and SEC-003. Import remains gated. Residuals: R-007 real-browser quota; NFR-004 unmeasured; SEC-005–008 recommended.
+- Verification evidence: Stage 6 Test — typecheck exit 0; vitest **77** passed; build exit 0 with CSP. Stage 7 Security — build + preview headers + audits + probes; **built_app_cleared false**. Release not cleared.

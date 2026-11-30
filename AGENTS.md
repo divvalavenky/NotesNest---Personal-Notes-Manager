@@ -76,7 +76,7 @@ _See architecture output._
 
 ## Missing upstream artifacts
 
-- None for Test (`docs/blueprint/test-plan.md` v1.1 Stage 6 executed). Formal Security/Release execution still outstanding.
+- None for Security start (Test Stage 6 approved). Stage 7 Security executed (`docs/blueprint/security-assessment.md` v2.0) — **built app not cleared**; Coding remediations required before Release.
 
 ## Unresolved conflicts
 

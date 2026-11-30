@@ -1,348 +1,295 @@
 # security-assessment.md
 
-## Personal Notes Manager — security assessment
+## Personal Notes Manager — Stage 7 security assessment (built MVP)
 
 | Field | Value |
 | --- | --- |
 | Artifact | security-assessment.md |
+| Artifact version | **2.0** (Stage 7 Security execution 2026-11-30) |
 | Agent | security |
-| Upstream | PRD v1, requirements.md, architecture.md, project-plan.md, coding-plan.md, test-plan.md |
+| Upstream | PRD v1; requirements.md v1.1; architecture.md v1.1; project-plan.md v1.1; coding-plan.md; review-report.md v1.0; test-plan.md **v1.1** (Stage 6 **approved** for export-only MVP automated gate) |
 | Product | Personal Notes Manager v1 |
 | Owner | Venky |
 | Complexity used | small (approved PRD and downstream specs) |
 | Project-card label | enterprise (metadata mismatch; this review does not add enterprise controls) |
-| Review basis | Approved design artifacts only |
-| Target app | Not implemented, not deployed, and not tested. No source tree was inspected. No command was run. |
-| Independent of test | true |
-| Gate | Pass for implementation. No critical or high finding. |
-| Built app cleared | false |
+| Review basis | Built export-only MVP under `/workspace/personal-notes/` after Test Stage 6 approval |
+| Target app | `/workspace/personal-notes/` (B1–B8). **Implemented.** **Not deployed.** Import UI gated (`IMPORT_ENABLED = false`). |
+| Independent of test | true (assessment does not treat Vitest green as Security clearance) |
+| Gate | **Blocked for Release** — medium remediations SEC-001 and SEC-003 remain open in the built tree |
+| Built app cleared | **false** |
 | Compliance certification | none claimed |
 | Fabricated execution | false |
 
-This is a design review of the local single-owner notes workspace. Functional test coverage in test-plan.md is context only. Those cases are `designed`, and a designed security checklist is not evidence that a control exists in code.
+Stage 6 Test approved the export-only MVP automated gate (typecheck exit 0; Vitest **77** passed; build exit 0). This Stage 7 assessment inspects that build against ADR-004 and prior design findings SEC-001–SEC-009. Import remains gated and is not treated as a Must defect.
 
 ## 1. Verdict
 
-The approved threat boundary matches the product: one person, one machine, notes in that browser profile, and a JSON file the owner copies. Absence of login is a requirement (FR-013, BR-001), and adding a passphrase would break that requirement. This review accepts plaintext IndexedDB and a plaintext export inside that boundary.
+The approved threat boundary still matches the product: one owner, one machine, plaintext IndexedDB on the loopback origin, and a plaintext JSON export the owner copies. Absence of login remains a requirement (FR-013), not a defect.
 
-The design already specifies the controls that matter for that boundary: loopback hosting, a production CSP with `connect-src 'none'`, no notes HTTP API, no telemetry, literal search, closed import validation, and confirms on destructive actions.
+Controls verified in the built tree include: loopback host scripts, production CSP **meta** with `connect-src 'none'`, no notes HTTP/`fetch` client in product source, no `dangerouslySetInnerHTML` / `innerHTML`, literal search, closed export key allowlist, `categoryLabels` via `Set`/array, confirm dialogs for delete/reset, `library_changed` without note fields, and Import hidden.
 
-Four medium gaps sit in the specification and must be closed while coding. They do not fail this gate, because no critical or high issue contradicts the approved threat model. They become release blockers if a later build ships without them.
+Two **medium** design remediations were **not** closed in code and remain **release blockers** per the design assessment contract:
 
-| Severity | Open | Accepted residual |
-| --- | --- | --- |
-| Critical | 0 | 0 |
-| High | 0 | 0 |
-| Medium | 4 | 0 |
-| Low | 4 | 0 |
-| Informational | 0 | 1 |
+1. **SEC-001** — `id` and timestamp strings still lack hard length caps.
+2. **SEC-003** — `parseExport` still lacks pre-parse size / note-count / payload-sum bounds (allowlist and `JSON.parse`-only are present).
 
-**Status: ok.** Implementation may proceed under the remediations below. This document does not clear a built or deployed application.
+| Severity | Open (blocks or recommended) | Closed in build | Accepted residual |
+| --- | --- | --- | --- |
+| Critical | 0 | 0 | 0 |
+| High | 0 | 0 | 0 |
+| Medium | **2** (SEC-001, SEC-003) | 2 (SEC-002, SEC-004) | 0 |
+| Low | **4** (SEC-005–SEC-008; recommended Coding) | 0 | 0 |
+| Informational | 0 | 0 | 1 (SEC-009) |
+
+**Status: changes_requested for Coding.** Release must **not** start until SEC-001 and SEC-003 are remediated and Security re-verifies. Low findings SEC-005–SEC-008 should ship in the same Coding pass when practical; they are not the medium release-blocker class but leave ADR-004 / ops hygiene incomplete.
 
 ## 2. Scope and method
 
-Reviewed artifacts: PRD v1, requirements, architecture (ADR-001 through ADR-007), project plan (T-001 through T-016), coding plan batches B1 through B9, and the test plan (121 designed cases).
+In scope: authn/authz as specified (local owner model), validation, data protection, secrets, dependencies, IndexedDB/export threats, CSP/host binding, import parser safety while UI gated, ADR-004 checklist honesty.
 
-In scope: authentication and authorization as specified, data exposure, input validation, injection, secrets, dependency expectations, IndexedDB, loopback hosting, CSP, privacy of note text, import and export, and abuse of the local trust boundary.
+Out of scope for v1: accounts, SSO, passphrase encryption-at-rest, cloud backup, SIEM, hosted pen-test, multi-tenant isolation. Enterprise project-card label creates none of those obligations.
 
-Out of scope for v1, and not recommended from this review: accounts, SSO, encryption-at-rest that needs a passphrase, cloud backup, SIEM, penetration testing of a hosted environment, and multi-tenant isolation. The project-card label `enterprise` does not create those obligations.
+Method: read product source under `personal-notes/src` (excluding inventing passes); inspect `vite.config.ts`, `SECURITY.md`, `README.md`, `package.json` / lockfile; rebuild; curl `vite preview` response headers; `npm audit` (all + `--omit=dev`); temporary Vitest probes for SEC-001/003/004 (deleted after run; not left in tree).
 
-Method: trace each sensitive flow (save, search, export, import, reset, multi-tab notice) against the written contracts. Where the contract is silent, record a finding with a concrete change. Where the contract already forbids a behavior, record a control and a verification step.
-
-## 3. Threat model
+## 3. Threat model (unchanged boundary)
 
 ### Assets
 
-- Note title, body, category, pin, and timestamps in IndexedDB database `personal-notes` for origin `http://127.0.0.1:<port>`.
-- The downloaded file `personal-notes-export.json`.
-- Integrity of the library (last committed transaction).
+- Note title, body, category, pin, timestamps in IndexedDB `personal-notes` / store `notes` for `http://127.0.0.1:<port>`.
+- Download `personal-notes-export.json`.
+- Integrity of the last committed library transaction.
 
 ### Actors
 
-| Actor | Capability in this design |
+| Actor | Capability |
 | --- | --- |
-| Owner (ROLE-OWNER) | Full use of the single library. No second role exists. |
-| Anyone who can use the owner browser profile | Can read and change IndexedDB, including via DevTools. Accepted by NFR-011. |
-| Anyone who obtains the export file | Can read every note in that file. Accepted by NFR-011. |
-| Another OS user without profile access | Does not receive the owner IndexedDB. The dev and preview servers bind `127.0.0.1`. |
-| A website on another origin | Does not share this origin’s IndexedDB. The static server is specified to carry HTML, CSS, and JS only, so a cross-origin read of the page yields the app shell, not the library. |
-| A same-origin script (XSS or an extra file served from the same host and port) | Can read IndexedDB and call the repository. This is the main in-app abuse path. |
+| Owner (ROLE-OWNER) | Full use of the single library |
+| Anyone with the owner browser profile | Read/change IndexedDB (accepted NFR-011) |
+| Anyone with the export file | Read every note in that file (accepted NFR-011) |
+| Other OS user without profile access | Does not receive owner IndexedDB; servers bind `127.0.0.1` |
+| Other web origin | Does not share this origin’s IndexedDB |
+| Same-origin script (XSS / extra same-host script) | Can read IndexedDB — primary in-app abuse path |
 
 ### Trust boundary
 
-The boundary is the owner machine plus copies of the export file (NFR-011). The browser origin on `127.0.0.1` is the application boundary. There is no application server, no session token, and no remote notes API (ADR-001, ADR-007, INT-003).
+Owner machine + export-file copies (NFR-011). No application server, session token, or remote notes API (ADR-001, ADR-007, INT-003).
 
-DNS rebinding against a public hostname that later resolves to `127.0.0.1` yields the static assets for the attacker origin. It does not yield IndexedDB stored for `http://127.0.0.1`. That path stays closed as long as note payloads stay off the static server and the owner opens the app on the loopback origin.
+## 4. Findings (Stage 7 status)
 
-### Abuse cases the design already constrains
+### SEC-001 — Medium — Note id (and timestamp length policy) still uncapped — **OPEN** — **blocks_release: true**
 
-- Exfiltration of note text over the network from the production app: blocked by the specified CSP `connect-src 'none'` and by the ban on a notes client (NFR-002, AC-026).
-- Search ReDoS: blocked by literal substring matching (EC-009, BR-005). `new RegExp(userQuery)` is incompatible with that rule.
-- Silent library wipe on a bad import file: blocked by whole-file validation before `replaceLibrary`, and by one readwrite transaction whose abort keeps the previous store (AC-028, ADR-006).
-- Import UI in the MVP: hidden with `IMPORT_ENABLED = false` (ADR-003). Parser and `replaceLibrary` still exist and must be safe.
-- Note text on `BroadcastChannel("personal-notes")`: the specified payload is `{ type: "library_changed" }` only (REV-002).
-- Failed writes reported as success: forbidden (AC-030, NFR-003).
-
-### Abuse cases the specification leaves open
-
-See findings SEC-001 through SEC-004.
-
-## 4. Findings
-
-### SEC-001 — Medium — Note id and timestamps have no maximum length
-
-- **evidence_kind:** specification
+- **evidence_kind:** source + probe
 - **responsible_agent:** coding
 - **status:** open
-- **blocks_release:** false
 
-VR-001 through VR-003 cap title, body, and category. VR-005 requires a non-empty unique `id` and does not cap length. VR-006 and VR-007 require ISO-8601 instants and do not cap the string. Local `create` uses `crypto.randomUUID()`, which is bounded. Import (and any row already in IndexedDB) can carry a multi-megabyte `id` or timestamp. `loadLibrary` and `parseExport` then hold that string in memory. A file that still has one valid note shape can stall the tab before the later note-count story applies.
+`validateId` in `personal-notes/src/domain/validate.ts` only rejects non-string / empty; no 1–80 cap after trim. Stage 7 probe: `validateId("a".repeat(81))` and `validateId("x".repeat(5000))` both **accepted**. Local create still uses `crypto.randomUUID()` (bounded), but `loadLibrary` / `parseExport` → `validateNote` → `validateId` accept hostile overlong ids from IndexedDB or a file.
 
-**Remediation (batch B2, rechecked in B3):**
+Timestamps use `Date.parse` via `isIso8601` without a max length of 30. Garbage suffixes tend to fail `Date.parse`, but the SEC-001 contract (strict UTC instant, length ≤ 30) is not implemented as a hard bound.
 
-- Cap `id` at 1 to 80 characters after trim. Reject empty, whitespace, and longer values. Local creates stay on `crypto.randomUUID()`.
-- Accept timestamps only as a strict UTC instant of bounded length, for example `YYYY-MM-DDTHH:mm:ss.sssZ` with length at most 30. Reject other shapes on import. Keep the local-write clock clamp specified for VR-007.
-- Apply the same checks when `loadLibrary` classifies a row as readable. An overlong id is an unreadable row, not a note to render.
+**Remediation:** Cap `id` 1–80 after trim; accept only strict UTC instants with length ≤ 30 (e.g. `YYYY-MM-DDTHH:mm:ss.sssZ`); apply on import and `loadLibrary` readability. Keep local UUID creates.
 
-### SEC-002 — Medium — Note fields must render as text
+### SEC-002 — Medium — Note fields render as text — **CLOSED**
 
-- **evidence_kind:** specification
+- **evidence_kind:** source + build scan
+- **status:** closed
+
+No `dangerouslySetInnerHTML`, `innerHTML`, `eval`, or `new Function` under `personal-notes/src` (product paths). `NoteList` renders `{note.title}` / category as React text children. Body is a controlled `<textarea>`. Banners use fixed copy. Production bundle scan for those sinks: no matches. List rows omit bodies.
+
+### SEC-003 — Medium — Export parse missing hard fail-closed bounds — **OPEN** — **blocks_release: true**
+
+- **evidence_kind:** source + probe
+- **responsible_agent:** coding
+- **status:** open (partially mitigated)
+
+Present and verified:
+
+- `JSON.parse` only (`exportDocument.ts`).
+- Document/note key allowlists; unknown keys (including `"__proto__"`) fail — probe rejected `__proto__` document key.
+- Notes built via `validateNote` into fresh objects (not `Object.assign` onto shared prototypes).
+
+Still missing:
+
+- Refuse input over **32 MiB** before `JSON.parse`.
+- Cap `notes.length` at **5,000**.
+- Refuse when sum of title+body+category+id lengths exceeds **32 million** code units.
+
+Stage 7 probe: `parseExport` of a valid document with **5001** notes returned `{ ok: true }` (**ACCEPT_GAP**).
+
+**Remediation:** Add the three bounds above; keep fail-closed `{ ok: false }` with no repository touch. Import UI stays gated until B9.
+
+### SEC-004 — Medium — Category/title must not become object keys — **CLOSED**
+
+- **evidence_kind:** source + probe
+- **status:** closed
+
+`categoryLabels` uses `Set` + sorted array (`query.ts`). Probe with categories `__proto__` and `constructor` returned those labels and did not pollute `Object.prototype`. No title-/category-keyed plain object grouping found in product source.
+
+### SEC-005 — Low — CSP header + framing directives — **OPEN**
+
+- **evidence_kind:** source + HTTP header capture
 - **responsible_agent:** coding
 - **status:** open
-- **blocks_release:** false
+- **blocks_release:** false (recommended)
 
-Bodies are plain text and may contain `<`, `>`, and script-like strings (VR-002). The coding spec uses a `textarea` and tells the list to show titles. It does not forbid `dangerouslySetInnerHTML`, `innerHTML`, or turning the body into HTML to preserve newlines. A stored body such as an HTML snippet would run in the origin if any view assigns it as HTML. Same-origin script can read IndexedDB. Production `connect-src 'none'` blocks `fetch` exfiltration and does not block a scripted download of the export or a local rewrite of the library.
+`vite.config.ts` injects CSP as a **meta** tag on build HTML only. Captured `curl -sI http://127.0.0.1:4173/` on `npm run preview` (2026-11-30): **no** `Content-Security-Policy` response header, **no** `X-Frame-Options`. Meta content matches ADR-004 baseline string; missing `object-src 'none'; frame-src 'none'; frame-ancestors 'none'`. Dev server correctly omits strict CSP for HMR.
 
-Markdown and rich text are out of v1 (FEAT-021). They stay out.
+**Remediation:** Send extended CSP + `X-Frame-Options: DENY` as preview/build response headers; keep strict policy off the Vite dev server.
 
-**Remediation (batches B5 and B6, static check in B8):**
+### SEC-006 — Low — Plaintext library/backup owner warnings incomplete — **OPEN**
 
-- Render title, body, category, empty-state copy, and error banners as React text children.
-- Preserve line breaks with CSS `white-space: pre-wrap` on the body element.
-- Do not auto-link URLs in note text in v1.
-- Do not call `dangerouslySetInnerHTML`, assign `innerHTML`, or interpolate note fields into HTML strings.
-- Show fixed validation and write-failure strings. Keep the note body out of `console` output in the production build and out of the URL (already required; keep it).
-- Add a source check under `src/ui` for `dangerouslySetInnerHTML` and `innerHTML`. Reclassify this finding to high if a build renders note fields as HTML.
-
-### SEC-003 — Medium — Export parse needs a hard fail-closed bound
-
-- **evidence_kind:** specification
+- **evidence_kind:** documentation inspection
 - **responsible_agent:** coding
 - **status:** open
-- **blocks_release:** false
+- **blocks_release:** false (recommended)
 
-`parseExport` is in the MVP even though the Import control waits for B9. ADR-006 rejects unknown keys, duplicate ids, and invalid notes. The spec does not cap file size or note count, and it does not name `JSON.parse` as the only parser.
+`SECURITY.md` states no compliance claim and local trust boundary but does not clearly state IndexedDB and export JSON are **plaintext** and readable by anyone with the browser profile or the file. `README.md` describes IndexedDB/export but omits the plaintext / shared-profile warning and “no passphrase / no compliance certification” language required by the design remediation.
 
-`JSON.parse` of a hostile file can exhaust memory before validation runs. A recursive merge of parsed objects can honor `__proto__` even when a later allowlist was intended. `Object.keys` plus an allowlist avoids that only if no assignment uses the raw key on a plain object first.
+### SEC-007 — Low — Lockfile + audit record — **PARTIAL**
 
-**Remediation (batch B3, UI wiring only in an approved B9):**
-
-- Read the file as text and refuse input over 32 MiB before `JSON.parse`. 1,000 notes at the body cap are well under that cap; larger input is hostile or accidental.
-- Parse with `JSON.parse` only. Do not use `eval`, `new Function`, or a YAML/JSON superset parser.
-- Allow only these document keys: `format`, `format_version`, `exported_at`, `notes`. Allow only Note keys: `id`, `title`, `body`, `category`, `pinned`, `created_at`, `updated_at`. Any other key, including `__proto__`, `constructor`, and `prototype`, fails the file.
-- Cap `notes.length` at 5,000. Refuse the file when the sum of title, body, category, and id lengths exceeds 32 million code units.
-- Build notes with explicit property copies into fresh objects. Do not `Object.assign` the parsed value onto a shared prototype or a repository record.
-- Keep the current rule: failure returns `{ ok: false }` and the caller does not touch IndexedDB. B9 still confirms before `replaceLibrary`.
-
-### SEC-004 — Medium — Category and title must not become object keys
-
-- **evidence_kind:** specification
+- **evidence_kind:** filesystem + `npm audit`
 - **responsible_agent:** coding
-- **status:** open
-- **blocks_release:** false
+- **status:** open (record missing)
+- **blocks_release:** false (recommended)
 
-VR-003 allows a category label of 1 to 40 characters, so the labels `__proto__` and `constructor` are valid. Assigning `groups[note.category] = ...` on a plain object uses the `__proto__` setter and can change that object’s prototype. Duplicate titles are allowed (EC-003), so a title-keyed object is also the wrong structure.
+`package-lock.json` is committed. Runtime dependencies (`react`, `react-dom`, `idb`): `npm audit --omit=dev` → **0 vulnerabilities** (this session). Full `npm audit` reports **3** issues in **dev** toolchain only (`vitest` / `@vitest/mocker` moderate; `tinypool` critical via vitest). Fix wants vitest major (`5.1.2`). No CDN/telemetry/agent SDK in product deps. **`SECURITY.md` does not yet paste an audit summary.**
 
-**Remediation (batch B3, used by the filter UI in B6):**
+**Remediation:** Record the audit summary (prod clean; dev vitest/tinypool noted; no phone-home updater). Optional later vitest major upgrade is Test/Coding hygiene, not a production notes exfiltration path.
 
-- `categoryLabels` returns a string array, as the coding spec already sketches.
-- Group and index notes with `Map` or arrays. Do not build a plain object whose keys are titles or categories.
-- Keep filter match as string equality (BR-004).
+### SEC-008 — Low — Daily notes on preview origin — **PARTIAL**
 
-### SEC-005 — Low — CSP should be a response header, with a few extra directives
+- **evidence_kind:** documentation + scripts
+- **status:** open (docs incomplete)
+- **blocks_release:** false (recommended)
 
-- **evidence_kind:** specification
-- **responsible_agent:** coding
-- **status:** open
-- **blocks_release:** false
+Scripts bind `127.0.0.1` with `--strictPort` on 5173/4173. README states loopback and that `file://` is unsupported. It does **not** clearly instruct: use `npm run preview` for ordinary note-taking; treat the **dev** origin library as disposable (different IndexedDB origin).
 
-The production policy in architecture and the coding spec is:
+### SEC-009 — Informational — Plaintext at rest — **ACCEPTED**
 
-`default-src 'self'; connect-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'none'`
+Matches NFR-011 / FR-013. Do not add login, passphrase crypto, or export signatures in v1 without a requirements change.
 
-That policy is the right baseline. `frame-ancestors` is ignored when delivered only in a `<meta>` tag, so a meta tag alone does not stop framing. Clickjacking of `http://127.0.0.1:4173` is low probability (the preview server must be running, and an HTTPS page cannot frame this HTTP origin), and it is cheap to close.
+## 5. ADR-004 checklist — honest verification
 
-**Remediation (batch B8, production build and `vite preview` only):**
-
-- Send the policy as an HTTP response header. A meta tag may repeat it; the header is the one that carries framing rules.
-- Extend the policy with `object-src 'none'; frame-src 'none'; frame-ancestors 'none'`.
-- Set `X-Frame-Options: DENY` on the same responses.
-- Keep `script-src` free of `'unsafe-inline'` and `'unsafe-eval'`. If the production build fails to load, fix emitted asset URLs. Leave `connect-src 'none'` in place.
-- Keep this policy off the Vite dev server so HMR can use its local websocket (R-008).
-- Prefer external CSS so `style-src 'self'` holds. Avoid a style exception that also relaxes scripts.
-
-### SEC-006 — Low — Run notes must describe the plaintext library and backup
-
-- **evidence_kind:** accepted_risk
-- **responsible_agent:** coding
-- **status:** open
-- **blocks_release:** false
-
-NFR-011 already states the boundary. README is the owner-facing place that boundary becomes operational. The export is a normal download named `personal-notes-export.json`. A synced Downloads folder or a shared machine profile is enough to copy every note.
-
-**Remediation (batch B8, README and SECURITY.md):**
-
-- State that IndexedDB for `http://127.0.0.1` and the JSON file are plaintext copies of the notes.
-- State that anyone who can open that browser profile, or anyone who receives the file, can read the notes.
-- State that v1 has no passphrase and that this review does not certify compliance.
-- Keep login and at-rest encryption out of v1.
-
-### SEC-007 — Low — Lock the dependency set and record an audit
-
-- **evidence_kind:** specification
-- **responsible_agent:** coding
-- **status:** open
-- **blocks_release:** false
-
-Runtime dependencies are `react`, `react-dom`, and `idb`. Dev dependencies are the Vite and Vitest toolchain. No analytics SDK and no agent SDK belong in the product (ADR-002, NFR-002). The coding spec does not require a lockfile or an audit record.
-
-**Remediation (B1 lockfile, B8 record):**
-
-- Commit `package-lock.json`.
-- Add no CDN scripts, font hosts, or error-reporting clients.
-- Run `npm audit` at the B8 stop and paste the summary into `SECURITY.md`. Treat a network or telemetry dependency as a scope violation. A vulnerability with no fix yet stays recorded; it does not justify a phone-home updater.
-
-### SEC-008 — Low — Daily notes belong on the preview origin
-
-- **evidence_kind:** specification
-- **responsible_agent:** coding
-- **status:** open
-- **blocks_release:** false
-
-`npm run dev` (port 5173) and `npm run preview` (port 4173) are different origins, so they do not share IndexedDB. The dev server intentionally has no strict CSP. Notes typed against the dev server sit in an origin whose scripts come from the toolchain, including HMR.
-
-**Remediation (README, batch B8):**
-
-- Use `npm run preview` on `127.0.0.1:4173` for ordinary note-taking.
-- Use the dev server for coding. Treat its library as disposable.
-- Keep `--host 127.0.0.1`. Serving on `0.0.0.0` publishes the static app on the LAN. It still does not publish the owner IndexedDB, and it is outside the approved host binding.
-- Keep `file://` unsupported so the database origin stays stable.
-
-### SEC-009 — Informational — Plaintext at rest is an accepted residual
-
-- **evidence_kind:** accepted_risk
-- **responsible_agent:** coding
-- **status:** accepted
-- **blocks_release:** false
-
-Architecture section 11 declines encryption-at-rest because a passphrase is a login step excluded by FR-013. Export files are unsigned. A modified file that still passes version-1 validation replaces the library after the owner confirms (BR-012), once B9 is approved.
-
-This residual matches NFR-011. Do not add crypto, login, or a signature scheme in v1. A later version can revisit a passphrase only with a requirements change. Until then, SEC-006 is the owner-facing control.
-
-## 5. Controls already specified
-
-These are design controls. They are not verified in a build.
-
-| ID | Control | Source |
+| Checklist item | Result | Evidence |
 | --- | --- | --- |
-| CTL-001 | Single role, no password, cookie, token, or identity provider | FR-013, BR-001, ADR-001 |
-| CTL-002 | Notes stay in IndexedDB and in owner-triggered export files | NFR-001, INT-001 |
-| CTL-003 | No remote notes API, telemetry, account client, or third-party notes service | NFR-002, INT-003, ADR-002 |
-| CTL-004 | Static server delivers HTML, CSS, and JS only | Architecture §7 |
-| CTL-005 | Host binding `127.0.0.1` for dev and preview | ADR-007, coding scripts |
-| CTL-006 | Production CSP with `connect-src 'none'` and `base-uri 'self'` | Architecture §13, T-014 |
-| CTL-007 | Strict CSP stays off the dev server | R-008, SEC-005 |
-| CTL-008 | No service worker | Architecture §7 |
-| CTL-009 | Literal title and body search, query cap 200, category excluded from search | BR-005, VR-008, EC-009 |
-| CTL-010 | Field length limits for title, body, and category | VR-001–VR-003 |
-| CTL-011 | Validation failure writes nothing | FR-016 |
-| CTL-012 | Ids from `crypto.randomUUID()` on create; stable afterwards | BR-011 |
-| CTL-013 | Delete, reset, and import replace require an explicit confirm | NFR-008, AC-007, AC-029 |
-| CTL-014 | Import allowlist, duplicate-id failure, all-or-nothing replace in one transaction | ADR-006, AC-028 |
-| CTL-015 | Import control hidden until B9 (`IMPORT_ENABLED = false`) | ADR-003 |
-| CTL-016 | `library_changed` carries no note fields | REV-002 |
-| CTL-017 | Note text stays out of URLs and production logs | AC-026, coding §6 |
-| CTL-018 | Quota and abort surface an error and keep the last good store | AC-030, EC-020 |
-| CTL-019 | Unreadable rows are not replaced with invented notes | EC-021 |
-| CTL-020 | List rows omit bodies | Architecture §6, NFR-004 |
-| CTL-021 | Plain CSS from the app origin; no component CDN | Architecture §5 |
+| Production CSP baseline string | **Pass (meta only)** | `dist/index.html` meta: `default-src 'self'; connect-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'none'` after `npm run build` this session |
+| CSP as HTTP header + framing extras | **Fail / not done** | Preview response headers lack CSP and `X-Frame-Options` (SEC-005) |
+| No notes API / note-bearing network client | **Pass** | No `fetch` in product `src/` (non-test); export uses `Blob` + `URL.createObjectURL`; UI tests spy that `fetch` is unused on export |
+| No note text in URLs | **Pass** | No router; note fields not placed in query/path |
+| No note text in production logs | **Pass** | No `console.*` in product `src/`; production JS scan found no console/fetch/HTML sinks |
+| Destructive confirms | **Pass** | `ConfirmDialog` for delete and local reset; Escape cancels |
+| No login added | **Pass** | Opens workspace; `IMPORT_ENABLED = false`; no IdP/cookies/tokens |
+| No compliance certification claimed | **Pass** | `SECURITY.md` states none |
+| Import gated | **Pass** | `config.ts` `IMPORT_ENABLED = false`; Toolbar hides Import |
 
-## 6. OWASP coverage
+`SECURITY.md` remains a **local design record**, not clearance. This Stage 7 document is the Security gate result.
 
-Mapped to the OWASP Top 10 (2021) for this local app. "Addressed" means the design specifies a fitting control. It does not mean a test passed.
+## 6. Controls verified vs design CTL map
 
-| ID | Topic | Coverage | Notes |
-| --- | --- | --- | --- |
-| A01 | Broken Access Control | Accepted | One owner and one library. Loopback binding is the network control. Profile access is inside the threat boundary. |
-| A02 | Cryptographic Failures | Accepted | Plaintext IndexedDB and export. See SEC-009. Loopback HTTP carries the static app, not note payloads. |
-| A03 | Injection | Partial | Literal search and plain text are specified. SEC-002, SEC-003, and SEC-004 close HTML, JSON, and prototype-key gaps. No SQL. |
-| A04 | Insecure Design | Addressed | Threat boundary, out-of-scope list, and destructive confirms are explicit. Enterprise label is not allowed to add services. |
-| A05 | Security Misconfiguration | Partial | CSP, loopback, and no service worker are specified. SEC-005 and SEC-008 tighten header delivery and which origin holds real notes. |
-| A06 | Vulnerable Components | Partial | Small dependency set. SEC-007 requires a lockfile and an audit record. |
-| A07 | Identification and Authentication Failures | Not applicable | FR-013 forbids an identity step. This is not recorded as an authentication defect. |
-| A08 | Software and Data Integrity Failures | Partial | Single-transaction replace and pre-write validation are specified. SEC-001 and SEC-003 bound hostile records and files. Export signatures are out of v1 (SEC-009). |
-| A09 | Security Logging and Monitoring Failures | Addressed | No remote log pipeline. Production builds must keep note text out of console output. A personal local app has no on-call sink. |
-| A10 | Server-Side Request Forgery | Not applicable | No server-side requests and no notes route. |
+| ID | Control | Stage 7 |
+| --- | --- | --- |
+| CTL-001 | No password / IdP | Verified |
+| CTL-002 | Notes in IndexedDB + owner export | Verified |
+| CTL-003 | No remote notes/telemetry client | Verified |
+| CTL-004 | Static HTML/CSS/JS only | Verified |
+| CTL-005 | Host `127.0.0.1` | Verified in scripts |
+| CTL-006 | Production CSP `connect-src 'none'` | Verified as **meta**; header open (SEC-005) |
+| CTL-007 | Strict CSP off dev server | Verified (plugin skips `ctx.server`) |
+| CTL-008 | No service worker | Verified (no SW registration in product src) |
+| CTL-009 | Literal search, query cap 200 | Verified (`query.ts`) |
+| CTL-010 | Title/body/category length limits | Verified |
+| CTL-011 | Validation failure writes nothing | Verified path (validators throw before write) |
+| CTL-012 | `crypto.randomUUID()` on create | Verified |
+| CTL-013 | Delete/reset confirm | Verified (import confirm N/A until B9) |
+| CTL-014 | Import allowlist / replace tx | Parser allowlist verified; UI replace gated |
+| CTL-015 | Import hidden | Verified |
+| CTL-016 | `library_changed` payload only type | Verified (`notifyLibraryChanged.ts`) |
+| CTL-017 | Note text out of URL / prod logs | Verified |
+| CTL-018 | Quota/abort error surfaces | Covered by Test Stage 6 automated mocks; real-browser residual R-007 unchanged |
+| CTL-019 | Unreadable rows not invented | Verified in repository load path |
+| CTL-020 | List rows omit bodies | Verified |
+| CTL-021 | Plain CSS, no component CDN | Verified |
 
-## 7. Verification recommendations
+## 7. OWASP coverage (built app)
 
-The test plan’s `security_checklist` (TC-SEC-01 through TC-SEC-06) and `host_scaffold` cases are necessary and insufficient. They were not executed. Passing them later would still miss SEC-001 through SEC-004, because those cases are absent from the catalog.
+| ID | Topic | Stage 7 |
+| --- | --- | --- |
+| A01 | Broken Access Control | Accepted (single owner + loopback) |
+| A02 | Cryptographic Failures | Accepted (plaintext; SEC-009) |
+| A03 | Injection | Mostly addressed (SEC-002/004 closed); SEC-001/003 bounds still open |
+| A04 | Insecure Design | Addressed for local threat model |
+| A05 | Security Misconfiguration | Partial (SEC-005/008) |
+| A06 | Vulnerable Components | Prod audit clean; record audit in SECURITY.md (SEC-007); dev vitest chain noted |
+| A07 | Auth failures | N/A (FR-013) |
+| A08 | Integrity | Partial until SEC-001/003 closed |
+| A09 | Logging | Addressed (no remote sink; no note console) |
+| A10 | SSRF | N/A |
 
-Add these checks when the named batch exists. Leave them `designed` until a real run produces a log.
+## 8. Execution evidence (this session)
 
-| ID | When | Check | Finding |
-| --- | --- | --- | --- |
-| SV-001 | B2 | Validator rejects an id longer than 80 characters and a non-strict timestamp. Local UUID create still succeeds. | SEC-001 |
-| SV-002 | B5–B8 | `src/ui` has no `dangerouslySetInnerHTML` or `innerHTML`. A body containing `<script>` renders as text. Newlines remain visible via CSS. | SEC-002 |
-| SV-003 | B3 | `parseExport` rejects a payload over the size cap without calling the repository, rejects a `__proto__` key, and rejects `notes.length` above 5,000. | SEC-003 |
-| SV-004 | B3 | A note categorized `__proto__` appears in the label array and does not change `Object.prototype`. | SEC-004 |
-| SV-005 | B8 | Preview response headers include the extended CSP and `X-Frame-Options: DENY`. Dev server responses omit `connect-src 'none'`. The preview app still loads. | SEC-005 |
-| SV-006 | B8 | README and SECURITY.md contain the plaintext warning and state that no compliance certification is claimed. | SEC-006 |
-| SV-007 | B8 | `package-lock.json` exists. SECURITY.md records `npm audit` output. `src/` has no notes `fetch` client. | SEC-007 |
-| SV-008 | B4 | A committed write posts `{ type: "library_changed" }` only. The message has no title or body. A failed write posts nothing. | CTL-016 |
-| SV-009 | B6 | Export uses a local download named `personal-notes-export.json`. The test double for `fetch` sees no note payload. | CTL-002, AC-026 |
-| SV-010 | B9 only | Confirm copy states that the current library will be replaced. Cancel calls nothing. Invalid files leave the store. | CTL-013, CTL-014 |
+Commands under `/workspace/personal-notes` on **2026-11-30** (Asia/Calcutta; machine clock UTC):
 
-TC-SEC-01 through TC-SEC-06 remain useful for CSP text, absence of a notes client, URL and log hygiene, confirms, and the dev-server exception. They do not replace SV-001 through SV-004.
+| Step | Result |
+| --- | --- |
+| `npm run build` | exit 0; CSP meta in `dist/index.html` |
+| `npm run preview` + `curl -sI http://127.0.0.1:4173/` | 200; **no** CSP / `X-Frame-Options` headers |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| `npm audit` (all) | 3 issues (dev: vitest / tinypool) |
+| Source greps | no product `fetch` / `dangerouslySetInnerHTML` / `innerHTML` / `console.*` |
+| Temporary Vitest probes (deleted after) | SEC-001 id oversize accepted; SEC-003 5001 notes accepted; `__proto__` key rejected; SEC-004 labels safe |
 
-fake-indexeddb evidence does not close AC-030 on Chrome or Firefox. That limitation is already in the test plan (R-007) and is an integrity check, separate from this gate.
+`fabricated` is **false**. No deployment. No B9 Import UI enabled.
 
-## 8. What this review does not ask for
+## 9. Coding remediations (required before Release)
 
-- A login, passphrase, or encryption layer in v1.
-- A notes REST API, sync service, or dependency on an agent SDK.
-- Weakening CSP so the dev server or a failed build "works."
-- Treating the enterprise project label as a requirement for SSO, audit logging backends, or a penetration test.
-- Marking TC-SEC-* or any AC as passed.
+| Priority | ID | Work |
+| --- | --- | --- |
+| **Required** | SEC-001 | Cap id 1–80; strict timestamp ≤ 30 chars; apply on parse + load |
+| **Required** | SEC-003 | 32 MiB pre-parse; max 5000 notes; 32M code-unit sum; keep allowlist |
+| Recommended same pass | SEC-005 | CSP + frame headers on preview/build |
+| Recommended same pass | SEC-006 | Plaintext warnings in README + SECURITY.md |
+| Recommended same pass | SEC-007 | Paste audit summary into SECURITY.md |
+| Recommended same pass | SEC-008 | README: daily notes on preview; disposable dev library |
 
-## 9. Assumptions
+After Coding: Review (spot-check) → Test (add/assert SV-001 / SV-003 cases) → Security re-verification → then **Release**.
 
-- Audience is the owner only. The project-card audience of students and professionals is superseded for v1.
-- Complexity under review is small. The enterprise field is a metadata mismatch.
-- The approved threat boundary is machine and export-file access. This review uses that boundary.
-- The MVP hides import. Parser and `replaceLibrary` are still in the security scope.
-- React 18 text children are the intended renderer. That is a specification expectation until SV-002 is observed in a tree that exists.
-- Loopback HTTP is acceptable because note bodies are not posted to the static server.
-- Chrome and Firefox on the owner machine are the browsers. Exact versions are not mandated.
-- PRD section 10 contradictions were unreadable. No extra security constraint was taken from them.
-- Test-plan cases, including the security checklist, were not run.
+Do **not** start B9 Import without owner approval.
 
-## 10. Open questions
+## 10. Assumptions
 
-- Should B9 ship in the first usable build? Until it is approved, keep `IMPORT_ENABLED` false. SEC-003 still applies to `parseExport` in the MVP.
-- Are there readable PRD section 10 contradiction texts that change the threat boundary?
-- Are the UTF-16 caps (title 200, body 100,000, category 40) the limits to enforce, in addition to the id and timestamp caps in SEC-001?
-- Does a future version want a passphrase? That needs a new requirements revision. It is not a v1 defect.
+- Audience remains owner-only for v1.
+- Complexity under review is small.
+- Export-only MVP; Import UI gated; parser still in scope.
+- Test Stage 6 approval is a prerequisite satisfied; Vitest counts are not Security clearance.
+- UTF-16 code-unit field caps remain as owner-approved.
+- PRD §10 contradiction records ignored per owner.
 
-## 11. Implementer notes
+## 11. Open questions
 
-- Close SEC-001 in B2, SEC-003 and SEC-004 in B3, SEC-002 in B5 and B6, and SEC-005 through SEC-008 in B8.
-- Preserve CTL-001 through CTL-021. A fix that adds login, a notes HTTP client, `unsafe-eval`, or note text on `BroadcastChannel` is a security regression.
-- UI code calls `NotesRepository`. It does not open IndexedDB itself.
-- `SECURITY.md` is a local checklist record. It is not a certification and not a statement that tests passed.
-- Stop after B8 unless FEAT-020 is explicitly approved. If B9 is approved, implement SV-010 with the SEC-003 parser.
-- Do not mark the target app implemented, deployed, or tested unless that work was actually run.
+- None blocking Security’s Coding remediation list.
+- Non-blocking: optional exact Chrome/Firefox version pin; optional passphrase in a **future** requirements revision only.
 
-## 12. Execution honesty
+## 12. Structured handoff — Security → Coding (blocked Release)
 
-This assessment was written from the approved PRD and the requirements, architecture, planning, coding, and test artifacts. The Personal Notes Manager application has not been implemented, deployed, or tested in this session. No source file was opened. No npm script was run. `fabricated` is false. `independent_of_test` is true. `implemented_target_app` is false. `deployed` is false.
+| Field | Value |
+| --- | --- |
+| Specialist | Security Specialist |
+| Work completed | Stage 7 independent assessment of built export-only MVP after Test v1.1 approval; ADR-004 checklist verified with evidence; findings updated |
+| Output path | `docs/blueprint/security-assessment.md` |
+| Artifact version | **2.0** |
+| Input artifacts | test-plan.md v1.1 (approved); review-report.md v1.0; requirements/architecture v1.1; `personal-notes/` |
+| Decisions recorded | Built app **not** cleared; Release **must not** start; SEC-001 and SEC-003 are release blockers; SEC-002/004 closed; lows open recommended |
+| Assumptions | See §10 |
+| Open questions for owner | None for this gate |
+| Outstanding issues | SEC-001, SEC-003 required; SEC-005–008 recommended; R-007 real-browser quota residual (Test); NFR-004 unmeasured; B9 gated; not deployed |
+| Downstream dependencies | **Coding** remediates → Review/Test as needed → Security re-check → **Release** |
+| Recommended next specialist | **Coding** (not Release) |
+| Release may start | **No** |
+
+## 13. Execution honesty
+
+- Source under `/workspace/personal-notes/` was inspected.
+- Build, preview header capture, npm audit, and probes were actually run this session.
+- No finding was invented. Closed items cite concrete evidence; open items cite missing controls observed in code or probes.
+- `built_app_cleared` remains **false**.
+- `deployed` is **false**.
+- This document supersedes the design-only v1 assessment for the Stage 7 gate while preserving the same threat model.
