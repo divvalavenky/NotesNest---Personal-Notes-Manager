@@ -14,7 +14,7 @@
 | Project-card label | enterprise (metadata mismatch; do not widen scope) |
 | Stack | TypeScript, React 18, Vite, IndexedDB, Vitest, Testing Library, fake-indexeddb, plain CSS |
 | MVP stop | End of batch B8 (tasks T-001 through T-015). Do not start B9. |
-| Target app status | MVP B1–B8 implemented under `personal-notes/` on branch `cursor/mvp-b1-b8-035c` (Coding Specialist). Local `npm run typecheck`, `npm test` (70), and `npm run build` run in that session — evidence for Coding only; not Test/Security/Release clearance. Import UI (B9) not started. |
+| Target app status | MVP B1–B8 implemented under `personal-notes/`. Stage 7 SEC remediation on branch `cursor/sec-remediation-001-003-d4f2` (Coding Specialist). Local evidence for Coding only; **not** Test/Security/Release clearance. Import UI (B9) not started. |
 
 ### Implementation notes (Coding)
 
@@ -29,6 +29,7 @@
 | B7 | Implemented | multi-tab notice + named controls / dialog Escape |
 | B8 | Implemented | Must AC UI tests, `SECURITY.md`, `README.md`, production CSP meta |
 | B9 | Not started | Import UI gated (`IMPORT_ENABLED = false`) |
+| SEC rem | Implemented (Coding) | SEC-001 id 1–80 + UTC ≤30; SEC-003 32 MiB/5000/32M; SEC-005 preview CSP+XFO; SEC-006–008 docs/audit. `npm test` **85**; typecheck/build 0. **Security not cleared.** |
 
 Revision applied to the previously approved coding specification:
 
@@ -215,9 +216,9 @@ Validation throws a field error before any write (FR-016). `create` assigns `cry
 | VR-002 | Body optional, length 0–100,000. Newlines and spaces stay. Do not trim the body. |
 | VR-003 | Category null when cleared. When set, trim to 1–40, one line, no newline or tab. |
 | VR-004 | `pinned` boolean, default false on create. |
-| VR-005 | `id` required, non-empty, unique in the library and in an import file. |
-| VR-006 | `created_at` required ISO-8601. Immutable after create. |
-| VR-007 | `updated_at` required ISO-8601 and `>= created_at`. On a local write, if the clock would go backwards, store `created_at` as `updated_at`. Import does not clamp; a failing note rejects the file. |
+| VR-005 | `id` required, non-empty after trim, length 1–80 (SEC-001), unique in the library and in an import file. |
+| VR-006 | `created_at` required strict UTC instant (`YYYY-MM-DDTHH:mm:ss[.sss]Z`), length ≤ 30 (SEC-001). Immutable after create. |
+| VR-007 | `updated_at` required strict UTC instant (same shape/length as VR-006) and `>= created_at`. On a local write, if the clock would go backwards, store `created_at` as `updated_at`. Import does not clamp; a failing note rejects the file. |
 | VR-008 | Search query trimmed, max 200 characters for matching, literal. |
 | VR-009 | Import `format` must be `personal-notes-export`. |
 | VR-010 | Import `format_version` must be the number 1. |
@@ -262,7 +263,7 @@ function parseExport(
 ): { ok: true; notes: Note[] } | { ok: false; error: string }
 ```
 
-`parseExport` has no storage side effect. Unknown keys on the document or on a note fail the file. Duplicate ids fail the file. A valid empty `notes` array succeeds. Store and export the original timestamp strings.
+`parseExport` has no storage side effect. Refuse text over 32 MiB before `JSON.parse`; cap `notes.length` at 5,000; refuse when the sum of id+title+body+category lengths exceeds 32 million code units (SEC-003). Unknown keys on the document or on a note fail the file. Duplicate ids fail the file. A valid empty `notes` array succeeds. Store and export the original timestamp strings.
 
 ### 4.4 Library-changed notice
 

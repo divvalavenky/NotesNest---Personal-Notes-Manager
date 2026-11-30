@@ -64,6 +64,22 @@ describe("indexedDbNotesRepository", () => {
     }
   });
 
+  it("REV-SEC-R-002 / SV-001 local create uses UUID id within SEC-001 length bound", async () => {
+    const repo = createIndexedDbNotesRepository();
+    const created = await repo.create({
+      title: "UUID create",
+      body: "",
+      category: null,
+      pinned: false,
+    });
+    // crypto.randomUUID() → 36 chars; SEC-001 ID_MAX = 80
+    expect(created.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    );
+    expect(created.id.length).toBe(36);
+    expect(created.id.length).toBeLessThanOrEqual(80);
+  });
+
   it("AC-019 pin survives reload; content update preserves created_at", async () => {
     const repo = createIndexedDbNotesRepository();
     const created = await repo.create({

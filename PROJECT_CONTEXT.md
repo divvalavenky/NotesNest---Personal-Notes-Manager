@@ -16,11 +16,11 @@ Shared Project Context for the Coordinator and eight specialists.
 - Requirements: `docs/blueprint/requirements.md` **v1.1** (Stage 1 validated 2026-11-30; owner-approved)
 - Architecture: `docs/blueprint/architecture.md` **v1.1** (Stage 2 validated 2026-11-30)
 - Project Planning: `docs/blueprint/project-plan.md` **v1.1** (Stage 3 validated 2026-11-30)
-- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 implemented under `personal-notes/`; B9 Import gated)
-- Review: `docs/blueprint/review-report.md` **v1.0** (Stage 5 Review 2026-11-30)
-- Test: `docs/blueprint/test-plan.md` **v1.1** (Stage 6 executed 2026-11-30; MVP automated gate **approved**)
-- Security: `docs/blueprint/security-assessment.md` (approved assessment present; **next** — not yet executed against app)
-- Release: `docs/blueprint/release-plan.md` (approved plan present; not released)
+- Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 + SEC-001/003/005–008 remediation on `cursor/sec-remediation-001-003-d4f2`; B9 Import gated)
+- Review: `docs/blueprint/review-report.md` **v1.1** (Stage 5 Review + SEC-001/003 remediation re-review on PR #5, 2026-11-30)
+- Test: `docs/blueprint/test-plan.md` **v1.2** (Stage 6 MVP approved; SEC remediation re-evidence **approved** 2026-11-30 on PR #5 — Security may re-start)
+- Security: `docs/blueprint/security-assessment.md` **v2.1** (Stage 7 re-verify 2026-11-30: built export-only MVP **cleared**; SEC-001–SEC-008 closed with probes; SEC-009 accepted; Release may start)
+- Release: `docs/blueprint/release-plan.md` (approved plan present; **unblocked** — Security v2.1 cleared export-only MVP on PR #5)
 
 ## Approved decisions
 
@@ -63,7 +63,7 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 
 ## Current execution stage
 
-**Stage 6 — Test Specialist** complete for export-only MVP automated gate. Vitest **77** passed; typecheck/build exit 0. REV-R-003/004 automated gaps closed. Residuals: real-browser AC-030 quota (R-007) **blocked**; NFR-004 unmeasured. Import (B9 / T-016) remains gated. Ready for **Security**.
+**Security Stage 7 re-verify complete** on PR #5 (`cursor/sec-remediation-001-003-d4f2`). Assessment **v2.1**: SEC-001–SEC-008 **closed** with independent probes; SEC-009 accepted; built export-only MVP **cleared**; Import still gated; residuals R-007 / NFR-004 unchanged (non-blocking for Security gate). **Next: Release** may start. Do **not** enable B9 Import without owner approval.
 
 ## Handoffs / blockers / verification evidence
 
@@ -166,6 +166,63 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 | Coding remediations required | **No** for Test approval |
 | Test evidence | `npm run typecheck` exit 0; `npm test` **77** passed; `npm run build` exit 0 + CSP; see test-plan.md §5.1 / §14 |
 
+### Structured handoff — Test → Security (SEC remediation re-evidence)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Test Specialist |
+| Work completed | Re-ran automated gate on PR #5 after SEC-001/003 remediations; evidenced SV-001/SV-003; added + passed REV-SEC-R-001 (`__proto__`) and REV-SEC-R-002 (UUID create); updated test-plan to v1.2 |
+| Output path | `docs/blueprint/test-plan.md` |
+| Artifact version | **1.2** |
+| Input artifacts | review-report.md v1.1 §9; Coding → Review SEC handoff; `personal-notes/` on `cursor/sec-remediation-001-003-d4f2` |
+| Decisions recorded | SEC remediation automated Test **approved**; **Security may re-start**; Release still blocked until Security clears; Import remains gated |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** blocking Security re-verify |
+| Outstanding issues | R-007 real-browser quota **blocked**; NFR-004 unmeasured; optional Coding REV-R-001; B9 Import gated; Security not cleared; not deployed |
+| Downstream dependencies | **Security** re-verifies ADR-004 / SEC-001/003 against production build; do not start Release or B9 without clearance/approval |
+| Recommended next specialist | **Security** |
+| Coding remediations required | **No** |
+| Test evidence | typecheck 0; vitest **87** passed; build 0 + CSP; SEC filter 10 passed; see test-plan.md §5.2 / §15 |
+| Security cleared | **false** (Test does not clear) |
+| Release may start | **false** |
+
+### Structured handoff — Coding → Review (SEC remediation)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Coding Specialist |
+| Work completed | Remediated Stage 7 release blockers SEC-001 and SEC-003; also SEC-005–008 in same pass. New branch `cursor/sec-remediation-001-003-d4f2` off `origin/main`. Import UI still gated. |
+| Output path | `personal-notes/` (validate.ts, exportDocument.ts, vite.config.ts, SECURITY.md, README.md + tests); `PROJECT_CONTEXT.md`; `IMPLEMENTATION_TRACKER.md`; `docs/blueprint/coding-plan.md` |
+| Artifact version | coding-plan.md (remediation notes); Security assessment remains v2.0 (Coding does not rewrite gate verdict) |
+| Input artifacts | security-assessment.md v2.0; docs/security-guidance.md Stage 7 checklist; requirements/architecture v1.1 |
+| Decisions recorded | Cap `id` 1–80 after trim; strict UTC timestamps length ≤ 30; `parseExport` 32 MiB / 5000 / 32M sum fail-closed; preview CSP + XFO headers; plaintext/audit/preview-origin docs; **no** B9 Import enable; **no** Security clearance claim |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** for this remediation. Import remains gated until B9 approval. |
+| Outstanding issues | Security re-verification required; Release blocked until cleared; R-007 real-browser quota residual; NFR-004 unmeasured; B9 gated; not deployed |
+| Downstream dependencies | **Review** spot-checks remediations → Test may assert SV-001/SV-003 → **Security** re-verifies → Release only after clearance |
+| Recommended next specialist | **Review** |
+| Coding local evidence | `npm run typecheck` exit 0; `npm test` **85** passed; `npm run build` exit 0; `curl -sI` preview shows CSP + `X-Frame-Options: DENY`; `npm audit --omit=dev` 0 vulns |
+| Security cleared | **false** (Coding does not clear) |
+
+### Structured handoff — Review → Test (SEC remediation)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Review Specialist |
+| Work completed | Spot-checked SEC-001/003 remediations on PR #5 against security-assessment remediations and requirements v1.1; Import still gated; no Must regressions observed; appended remediation section to review-report.md v1.1 |
+| Output path | `docs/blueprint/review-report.md` |
+| Artifact version | **1.1** |
+| Input artifacts | security-assessment.md (SEC-001/003); coding-plan remediation notes; requirements/architecture v1.1; Coding → Review (SEC remediation) handoff; `personal-notes/` @ `90ff787` |
+| Decisions recorded | Remediation code matches required caps; **no** blocking Coding rework; Test may re-run; Security still must re-verify; Import remains gated |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** for this re-review |
+| Outstanding issues | Non-blocking REV-SEC-R-001 (`__proto__` named SV-003 assert) / REV-SEC-R-002 (optional UUID create assert); Security not cleared; Release blocked; B9 gated; prior REV-R-001 residual |
+| Downstream dependencies | **Test** re-evidences SV-001/SV-003 (+ suite) on this branch; then **Security** re-verifies; Release only after clearance |
+| Recommended next specialist | **Test** |
+| Coding rework required | **No** |
+| Review-local evidence | `npm run typecheck` exit 0; `npm test` **85** passed; `npm run build` exit 0 — **not** Test/Security clearance |
+| Security cleared | **false** |
+
 #### Sequenced work packages for Coding (Must + export first; Import gated)
 
 | Package | Milestone | Tasks | Coding batch | Scope |
@@ -183,5 +240,25 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 Parallel windows (unchanged): after T-002 → T-003 / T-004 / T-005; after T-003+T-005 → T-006 beside T-007; T-010 beside T-008/T-009 only when export/banners are separate components.
 
 - Coordinator instruction understanding report: `CURSOR_INSTRUCTION_UNDERSTANDING_REPORT.md`.
-- Blockers: **none** for Security start. Import remains gated. Residuals: R-007 real-browser quota; NFR-004 unmeasured.
-- Verification evidence: Stage 6 Test — typecheck exit 0; vitest **77** passed; build exit 0 with CSP. Security/Release not cleared.
+### Structured handoff — Security → Release (Stage 7 re-verify)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Security Specialist |
+| Work completed | Re-verified SEC-001/003/005–008 closure on PR #5 after Test v1.2 approval; reconfirmed SEC-002/004; ADR-004 checklist with preview/dev header evidence; assessment bumped to v2.1 |
+| Output path | `docs/blueprint/security-assessment.md` |
+| Artifact version | **2.1** |
+| Input artifacts | test-plan.md **v1.2**; review-report.md v1.1; security-assessment.md v2.0; `personal-notes/` on `cursor/sec-remediation-001-003-d4f2` |
+| Decisions recorded | Built export-only MVP **cleared**; Release **may start**; SEC-001–SEC-008 closed; SEC-009 accepted; Import remains gated; no compliance claim |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** for this Security gate |
+| Outstanding issues | R-007 real-browser quota residual; NFR-004 unmeasured; optional Coding REV-R-001; B9 Import gated; **not deployed** |
+| Downstream dependencies | **Release** executes release plan; do not enable B9 without owner approval |
+| Recommended next specialist | **Release** |
+| Coding remediations required | **No** |
+| Security cleared | **true** (export-only MVP / ADR-004 / loopback scope) |
+| Release may start | **true** |
+| Evidence | typecheck 0; vitest **87**; SEC filter **10**; build 0; preview CSP + XFO; dev omits CSP; audit prod 0; independent tsx probes SEC-001/003/004; see security-assessment.md §8 |
+
+- Blockers: None for Release start of export-only MVP. Import remains gated. Residuals: R-007 real-browser quota; NFR-004 unmeasured.
+- Verification evidence (Security re-verify 2026-11-30 ~19:00 IST Asia/Calcutta): typecheck exit 0; vitest **87** passed; SEC filter 10 passed; build exit 0; preview headers CSP + `X-Frame-Options: DENY`; independent probes closed SEC-001/003. **Release may start.** PR: https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/5

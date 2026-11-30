@@ -5,20 +5,20 @@
 | Field | Value |
 | --- | --- |
 | Artifact | test-plan.md (with test-cases, test-data strategy, commands, and test.agent notes) |
-| Artifact version | **1.1** (Stage 6 Test execution 2026-11-30) |
-| Upstream | PRD v1, requirements.md v1.1, architecture.md v1.1, project-plan.md v1.1, coding-plan.md, review-report.md v1.0 |
+| Artifact version | **1.2** (SEC remediation re-evidence 2026-11-30) |
+| Upstream | PRD v1, requirements.md v1.1, architecture.md v1.1, project-plan.md v1.1, coding-plan.md, review-report.md **v1.1** |
 | Owner | Venky |
 | Product | Personal Notes Manager v1 |
 | Complexity used | small (approved PRD, requirements, architecture, plan, coding spec) |
 | Project-card label | enterprise (metadata mismatch; tests do not add enterprise scope) |
 | Stack under test | TypeScript, React 18, Vite, IndexedDB `personal-notes`, Vitest, Testing Library, fake-indexeddb, plain CSS |
-| Design status | `designed` (catalog retained) + **executed** for MVP automated gate |
-| Target app | `/workspace/personal-notes/` on `cursor/mvp-b1-b8-035c` — **implemented**; **not deployed** |
+| Design status | `designed` (catalog retained) + **executed** / **passed** for MVP + SEC re-evidence |
+| Target app | `/workspace/personal-notes/` on `cursor/sec-remediation-001-003-d4f2` (PR #5) — **implemented**; **not deployed** |
 | Fabricated execution | false |
-| MVP Test verdict | **Approved** for export-only MVP automated gate (Security may start) |
+| MVP Test verdict | **Approved** (Stage 6). **SEC re-evidence: Approved** — Security may **re-start** |
 | Residual | Real-browser Chrome/Firefox quota induction for AC-030 (R-007) **blocked** in this environment; NFR-004 100 ms target **not measured** |
 
-Stage 6 executed formal MVP commands under `/workspace/personal-notes` and added missing REV-R-003 / REV-R-004 cases. Import UI (AC-027–029) remains deferred — not a Must failure.
+Stage 6 executed formal MVP commands under `/workspace/personal-notes` and added missing REV-R-003 / REV-R-004 cases. Import UI (AC-027–029) remains deferred — not a Must failure. §15 records the post–SEC-001/003 remediation re-run on PR #5.
 
 ## 1. Strategy
 
@@ -101,7 +101,7 @@ See the structured `test_data_strategy` for fixtures. Summary:
 
 ### 5.1 Stage 6 executed commands (cwd `/workspace/personal-notes`)
 
-Run at **2026-11-30 18:36 IST** (Asia/Calcutta; machine UTC `2026-11-30T13:06:25Z`):
+Run at **2026-11-30 18:36 IST** (Asia/Calcutta; machine UTC `2026-11-30T13:06:25Z`) on MVP branch:
 
 ```text
 npm run typecheck   # tsc -b → exit 0
@@ -115,6 +115,25 @@ npm run build       # vite build → exit 0; CSP meta present in dist/index.html
 | `npm test` | **passed** 77/77 | Includes new REV-R-003 boundaries + REV-R-004 QuotaExceededError / AbortError cases |
 | `npm run build` | **passed** exit 0 | Production CSP: `default-src 'self'; connect-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'none'` |
 
+### 5.2 SEC remediation re-evidence (cwd `/workspace/personal-notes`)
+
+Run at **2026-11-30 18:54 IST** (Asia/Calcutta; machine UTC `2026-11-30T13:24:44Z`) on `cursor/sec-remediation-001-003-d4f2` (PR #5):
+
+```text
+npm run typecheck   # tsc -b → exit 0
+npm test            # vitest run → 8 files, 87 passed, exit 0
+npm run build       # vite build → exit 0; CSP meta present (incl. object-src / frame-src / frame-ancestors)
+npx vitest run -t 'SEC-001|SEC-003|REV-SEC-R'  # 10 passed / 77 skipped
+```
+
+| Command | Result | Notes |
+| --- | --- | --- |
+| `npm run typecheck` | **passed** exit 0 | Same `tsc -b` gate |
+| `npm test` | **passed** 87/87 | Prior 85 Coding/Review cases + 2 Test-added REV-SEC-R cases |
+| `npm run build` | **passed** exit 0 | CSP meta includes `object-src 'none'; frame-src 'none'; frame-ancestors 'none'` |
+| SEC filter | **passed** 10 | SV-001 / SV-003 / REV-SEC-R-001 / REV-SEC-R-002 titles |
+| `IMPORT_ENABLED` | **false** (confirmed) | Import UI still gated — not a Must failure |
+
 Scripts in `package.json`:
 
 - `typecheck`: `tsc -b`
@@ -123,7 +142,7 @@ Scripts in `package.json`:
 - `dev`: `vite --host 127.0.0.1 --port 5173 --strictPort`
 - `preview`: `vite preview --host 127.0.0.1 --port 4173 --strictPort`
 
-Transcripts also mirrored under agent store `internal/test-stage6-evidence.md`.
+Transcripts: Stage 6 in agent store `internal/test-stage6-evidence.md`; SEC re-evidence in `internal/test-sec-remediation-reevidence.md`.
 
 ## 6. Coverage expectations
 
@@ -388,7 +407,7 @@ Skills are recommendations. None were invoked to produce this design.
 
 ## 13. Execution honesty
 
-- `fabricated` is **false**. All `passed` claims below cite the Stage 6 command runs in §5.1 / §14.
+- `fabricated` is **false**. Stage 6 `passed` claims cite §5.1 / §14; SEC re-evidence cites §5.2 / §15.
 - `implemented_target_app` is **true** (`/workspace/personal-notes/`).
 - `deployed` is **false**.
 - Import UI was **not** treated as a Must defect (`IMPORT_ENABLED === false`).
@@ -427,4 +446,58 @@ Skills are recommendations. None were invoked to produce this design.
 | Open questions | None blocking Security |
 | Outstanding issues | R-007 real-browser quota not run; NFR-004 unmeasured; optional Coding REV-R-001; B9 Import gated |
 | Downstream dependencies | Security verifies ADR-004 checklist against build; do not start B9 without owner approval |
+| Recommended next specialist | **Security** |
+
+## 15. SEC remediation re-evidence (Test Specialist)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Test Specialist |
+| Date | 2026-11-30 (Asia/Calcutta) |
+| App path | `/workspace/personal-notes/` |
+| Branch / PR | `cursor/sec-remediation-001-003-d4f2` / [PR #5](https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/5) |
+| Input | review-report.md **v1.1** §9; security-assessment SEC-001/003 remediations; Coding remediation handoff |
+| Vitest | **87 passed** / 8 files / exit 0 |
+| Typecheck | exit 0 (`tsc -b`) |
+| Build | exit 0; CSP meta present |
+| SEC-001 / SV-001 | **passed** — id length 1/80 accept; 81/5000 reject; whitespace reject (`validate.test.ts`) |
+| SEC-003 / SV-003 | **passed** — 32 MiB text reject; 5000 accept / 5001 reject; 32M payload-sum reject (`exportDocument.test.ts`) |
+| REV-SEC-R-001 | **passed** — `__proto__` document + note key allowlist reject (added this pass) |
+| REV-SEC-R-002 | **passed** — local `create` UUID id length 36 ≤ 80 (added this pass) |
+| Full suite regression | **passed** (87/87) |
+| Import UI | Still gated (`IMPORT_ENABLED === false`) — **not failed** |
+| Residuals | R-007 real-browser quota **blocked**; NFR-004 **designed** / unmeasured |
+| SEC re-evidence approval | **Yes** — Security may **re-start** |
+| Release | **Do not start** (Security clearance still required) |
+| Fabricated | **false** |
+
+### Case evidence states (SEC focus)
+
+| Case | evidence_state | Notes |
+| --- | --- | --- |
+| Full suite regression | **passed** | typecheck + 87 vitest + build |
+| SEC-001 id 81 / 5000 reject | **passed** | `validateId` |
+| SEC-001 id 1 / 80 accept | **passed** | `validateId` |
+| SEC-003 notes 5001 reject / 5000 accept | **passed** | `parseExport` |
+| SEC-003 32 MiB text cap | **passed** | before `JSON.parse` |
+| SEC-003 32M field-sum cap | **passed** | fail-closed |
+| REV-SEC-R-001 `__proto__` allowlist | **passed** | designed→implemented→executed→passed this pass |
+| REV-SEC-R-002 UUID create | **passed** | designed→implemented→executed→passed this pass |
+| Import AC-027–029 | **designed** / deferred | gated |
+| R-007 real-browser quota | **blocked** | no interactive browser session |
+| NFR-004 timing | **designed** | not measured |
+
+### Structured handoff — Test → Security (SEC re-evidence)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Test Specialist |
+| Work completed | Re-ran MVP automated gate on PR #5; evidenced SEC-001/SV-001 and SEC-003/SV-003; added and passed REV-SEC-R-001/002; recorded honest evidence |
+| Output path | `docs/blueprint/test-plan.md` |
+| Artifact version | **1.2** |
+| Decisions recorded | SEC remediation automated Test **approved**; Security may re-verify; Release still blocked until Security clears; Import remains gated |
+| Assumptions | UTF-16 limits; case-sensitive categories; small complexity; owner-only audience |
+| Open questions | None blocking Security re-verify |
+| Outstanding issues | R-007 real-browser quota **blocked**; NFR-004 unmeasured; optional Coding REV-R-001; B9 Import gated; Security not cleared |
+| Downstream dependencies | **Security** re-verifies ADR-004 / SEC-001/003 against production build; do not start Release or B9 without clearance/approval |
 | Recommended next specialist | **Security** |

@@ -1,6 +1,6 @@
 # Testing instructions — Personal Notes Manager
 
-Canonical case catalog and Stage 6 evidence live in `docs/blueprint/test-plan.md` **v1.1**.
+Canonical case catalog and evidence live in `docs/blueprint/test-plan.md` **v1.2**.
 
 ## Scope (export-only MVP)
 
@@ -17,7 +17,7 @@ npm test            # vitest run
 npm run build       # vite build
 ```
 
-### Stage 6 results (2026-11-30 18:36 IST / Asia/Calcutta)
+### Stage 6 results (2026-11-30 18:36 IST / Asia/Calcutta) — MVP branch
 
 | Command | State | Result |
 | --- | --- | --- |
@@ -25,17 +25,37 @@ npm run build       # vite build
 | `npm test` | passed | **77** tests / 8 files / exit 0 |
 | `npm run build` | passed | exit 0; CSP meta on `dist/index.html` |
 
-## Review-owned closures executed in Stage 6
+### SEC remediation re-evidence (2026-11-30 18:54 IST / Asia/Calcutta) — PR #5
+
+Branch: `cursor/sec-remediation-001-003-d4f2`
+
+| Command | State | Result |
+| --- | --- | --- |
+| `npm run typecheck` | passed | exit 0 |
+| `npm test` | passed | **87** tests / 8 files / exit 0 |
+| `npm run build` | passed | exit 0; CSP meta incl. object/frame ancestors |
+| SEC-001 / SV-001 filter | passed | id 1/80 accept; 81/5000 reject |
+| SEC-003 / SV-003 filter | passed | 5000/5001; 32 MiB; 32M sum |
+| REV-SEC-R-001 | passed | `__proto__` allowlist reject |
+| REV-SEC-R-002 | passed | UUID create length ≤ 80 |
+| Import UI | deferred | `IMPORT_ENABLED === false` |
+
+## Review-owned closures
 
 | Item | State | Notes |
 | --- | --- | --- |
-| REV-R-003 exact 200 / 100k / empty body | **passed** | `validate.test.ts` EC-004 / EC-005 / EC-007 |
-| REV-R-004 QuotaExceededError / abort | **passed** (automated) | repo stubs + UI mock repository; validation-only titles clarified |
-| Real Chrome/Firefox quota (R-007) | **blocked** | No interactive browser quota session in this environment |
+| REV-R-003 exact 200 / 100k / empty body | **passed** | Stage 6 `validate.test.ts` |
+| REV-R-004 QuotaExceededError / abort | **passed** (automated) | Stage 6; real-browser quota still **blocked** |
+| REV-SEC-R-001 `__proto__` | **passed** | SEC re-evidence |
+| REV-SEC-R-002 UUID create | **passed** | SEC re-evidence |
+| Real Chrome/Firefox quota (R-007) | **blocked** | No interactive browser quota session |
 | NFR-004 100 ms @ 1000 notes | **designed** | Not measured |
 
-## MVP Test verdict
+## MVP / SEC Test verdict
 
-**Approved** for export-only MVP automated gate. **Security may start.** No Coding remediations required for Test approval (optional REV-R-001 remains Coding non-blocking).
+- Stage 6 MVP automated gate: **Approved**
+- SEC remediation re-evidence: **Approved** — **Security may re-start**
+- Release: **do not start** until Security clears
+- No Coding remediations required for this Test approval
 
-Evidence detail: `docs/blueprint/test-plan.md` §5.1 / §14; agent store `internal/test-stage6-evidence.md`.
+Evidence: `docs/blueprint/test-plan.md` §5.2 / §15; agent store `internal/test-sec-remediation-reevidence.md`.

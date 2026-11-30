@@ -5,14 +5,14 @@
 | Field | Value |
 | --- | --- |
 | Artifact | review-report.md |
-| Artifact version | 1.0 (Stage 5 Review) |
+| Artifact version | **1.1** (Stage 5 Review + SEC remediation re-review) |
 | Specialist | Review Specialist |
 | Date (UTC) | 2026-11-30 |
 | Owner | Venky |
-| App under review | `personal-notes/` on branch `cursor/mvp-b1-b8-035c` |
-| PR | https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/1 |
-| Input artifacts | requirements.md **v1.1**; architecture.md **v1.1**; project-plan.md **v1.1**; coding-plan.md (B1–B8 notes) |
-| Scope | MVP Must + export (B1–B8 / T-001–T-015). Import UI (B9) gated — **not** a Must failure. |
+| App under review | `personal-notes/` on branch `cursor/sec-remediation-001-003-d4f2` (also prior Stage 5 on `cursor/mvp-b1-b8-035c`) |
+| PR | Remediation: https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/5 · Prior MVP: https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/1 |
+| Input artifacts | requirements.md **v1.1**; architecture.md **v1.1**; project-plan.md **v1.1**; coding-plan.md (B1–B8 + SEC rem); security-assessment.md (SEC-001/003 remediations) |
+| Scope | MVP Must + export (B1–B8 / T-001–T-015). Import UI (B9) gated — **not** a Must failure. Plus spot-check of SEC-001/003 Coding remediations on PR #5. |
 | Formal Test / Security / Release | **Not** claimed by this review |
 
 This report reviews the **actual** MVP implementation against approved requirements and architecture. It does not invent Test or Security stage passes. Local commands re-run during Review are evidence for Review only.
@@ -170,3 +170,80 @@ Do **not** treat this section as a passed security assessment.
 - No Security assessment was executed.
 - No deployment was performed.
 - Import UI was intentionally not treated as a Must defect.
+
+---
+
+## 9. Remediation re-review — SEC-001 / SEC-003 (PR #5)
+
+| Field | Value |
+| --- | --- |
+| Artifact version bump | **1.1** |
+| Date (UTC) | 2026-11-30 |
+| Branch / SHA | `cursor/sec-remediation-001-003-d4f2` @ `90ff787` |
+| PR | https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/5 |
+| Focus | SEC-001 `validateId` bounds; SEC-003 `parseExport` caps; related tests; Import still gated; no Must regressions vs requirements v1.1 |
+| Formal Test / Security | **Not** claimed — Review spot-check only |
+
+### 9.1 Verdict
+
+| Decision | Value |
+| --- | --- |
+| SEC-001 remediation in code | **Present and matches** assessment remediation (id 1–80 after trim; strict UTC instant ≤ 30) |
+| SEC-003 remediation in code | **Present and matches** (32 MiB text before `JSON.parse`; 5000 notes; 32M id+title+body+category sum; allowlist; fail-closed) |
+| Blocking Coding rework | **No** |
+| Import UI enabled | **No** (`IMPORT_ENABLED === false`; Toolbar still hides Import) |
+| Must regressions vs requirements v1.1 | **None observed** in this spot-check |
+| Recommended next specialist | **Test** (re-evidence SV-001 / SV-003; then Security re-verify) |
+
+**Test may re-run** on this branch / PR #5. This is **not** Security clearance and **not** a formal Test stage pass.
+
+### 9.2 Evidence examined (remediation)
+
+| Check | Result |
+| --- | --- |
+| `validate.ts` | `ID_MAX = 80`; trim + empty reject; `TIMESTAMP_MAX = 30`; `STRICT_UTC_INSTANT` regex; used by `validateNote` |
+| `loadLibrary` / `parseExport` | Both route notes through `validateNote` (id/timestamp caps apply on load and parse) |
+| Local create | Still `crypto.randomUUID()` (36 chars ≤ 80) |
+| `exportDocument.ts` | `MAX_EXPORT_TEXT_LENGTH = 32 * 1024 * 1024`; `MAX_EXPORT_NOTES = 5000`; `MAX_EXPORT_PAYLOAD_SUM = 32_000_000`; length check before `JSON.parse`; key allowlists; `validateNote` builds fresh objects |
+| Unit tests | SEC-001/SV-001 id whitespace / 1·80 accept / 81·5000 reject; timestamp >30 reject / length-24 accept; SEC-003/SV-003 32 MiB / 5000·5001 / 32M sum |
+| Import gate | `src/config.ts` `IMPORT_ENABLED = false`; Toolbar conditional; UI tests assert hidden |
+| CSP meta (build) | Extended CSP string present in `dist/index.html` after Review-local build (SEC-005 adjacent; not Security clearance) |
+
+### 9.3 Review-local command evidence (not Test / Security clearance)
+
+Re-run in `/workspace/personal-notes` on 2026-11-30 (UTC) on PR #5 head:
+
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | exit 0 |
+| `npm test` (`vitest run`) | **85** passed / 8 files |
+| `npm run build` | exit 0; CSP meta includes `object-src` / `frame-src` / `frame-ancestors` |
+
+### 9.4 Findings (remediation-only)
+
+| ID | Severity | Finding | Evidence | Route |
+| --- | --- | --- | --- | --- |
+| REV-SEC-R-001 | Low | SV-003 asks for an explicit `__proto__` key rejection assertion. Code rejects via note/document key allowlist (`hasUnknownKeys`); EC-022 covers generic unknown keys (`extra` / `mystery`) but no case is titled/`__proto__`-named. | `exportDocument.ts` allowlists; `exportDocument.test.ts` EC-022 vs security-assessment SV-003 | **Test** (add named case) |
+| REV-SEC-R-002 | Info | SV-001 also asks that local UUID create still succeeds. Create path uses `crypto.randomUUID()` unchanged; no new dedicated SV-001 create assertion in this PR. | `indexedDbNotesRepository.ts` create; validate tests cover id length only | **Test** (optional create assert) |
+| REV-SEC-R-003 | Info | Preview CSP + `X-Frame-Options` (SEC-005) and docs/audit (SEC-006–008) are present in the same PR. Spot-checked meta + docs; **header curl / audit re-verify belong to Security**, not claimed here. | `vite.config.ts`, `SECURITY.md`, `README.md`, build HTML | **Security** |
+| Prior REV-R-001–006 | Unchanged | Still non-blocking from Stage 5; not re-opened by this remediation. | review-report §3 | Coding / Test as before |
+
+No **Blocker** or **High** remediation gaps for SEC-001/003. No Coding fix list required before Test re-run.
+
+### 9.5 Structured handoff — Review → Test (SEC remediation)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Review Specialist |
+| Work completed | Spot-checked Coding remediations for SEC-001 and SEC-003 on PR #5 against security-assessment remediations and requirements v1.1; confirmed Import still gated; appended this section |
+| Output path | `docs/blueprint/review-report.md` |
+| Artifact version | **1.1** |
+| Input artifacts | security-assessment.md (SEC-001/003); coding-plan remediation notes; requirements/architecture v1.1; `personal-notes/` on `cursor/sec-remediation-001-003-d4f2` @ `90ff787`; Coding → Review (SEC remediation) handoff |
+| Decisions recorded | Remediation code matches required caps; no blocking Coding rework; Test may re-evidence; Security still must re-verify; Import remains gated |
+| Assumptions | Same as PROJECT_CONTEXT |
+| Open questions for owner | **None** for this re-review |
+| Outstanding issues | REV-SEC-R-001/002 non-blocking for Test; Security not cleared; Release blocked until Security clears; B9 gated; prior REV-R-001 residual |
+| Downstream dependencies | **Test** re-runs / records SV-001 and SV-003 (and suite) on this branch; then **Security** re-verifies built app; Release only after clearance |
+| Recommended next specialist | **Test** |
+| Coding rework required | **No** |
+| Review-local evidence | typecheck 0; vitest **85**; build 0 — **not** Test or Security clearance |
