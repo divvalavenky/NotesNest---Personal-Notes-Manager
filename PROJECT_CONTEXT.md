@@ -18,8 +18,8 @@ Shared Project Context for the Coordinator and eight specialists.
 - Project Planning: `docs/blueprint/project-plan.md` **v1.1** (Stage 3 validated 2026-11-30)
 - Coding: `docs/blueprint/coding-plan.md` (MVP B1–B8 implemented under `personal-notes/`; B9 Import gated)
 - Review: `docs/blueprint/review-report.md` **v1.0** (Stage 5 Review 2026-11-30)
-- Test: `docs/blueprint/test-plan.md` (approved plan present; not executed — next)
-- Security: `docs/blueprint/security-assessment.md` (approved assessment present; not executed against app)
+- Test: `docs/blueprint/test-plan.md` **v1.1** (Stage 6 executed 2026-11-30; MVP automated gate **approved**)
+- Security: `docs/blueprint/security-assessment.md` (approved assessment present; **next** — not yet executed against app)
 - Release: `docs/blueprint/release-plan.md` (approved plan present; not released)
 
 ## Approved decisions
@@ -63,7 +63,7 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 
 ## Current execution stage
 
-**Stage 5 — Review Specialist** complete. MVP B1–B8 under `personal-notes/` (branch `cursor/mvp-b1-b8-035c`) reviewed against requirements v1.1 + architecture v1.1. **No blocking Must findings.** Import UI gated (not a Must failure). Ready for **Test**. Import (B9 / T-016) remains gated.
+**Stage 6 — Test Specialist** complete for export-only MVP automated gate. Vitest **77** passed; typecheck/build exit 0. REV-R-003/004 automated gaps closed. Residuals: real-browser AC-030 quota (R-007) **blocked**; NFR-004 unmeasured. Import (B9 / T-016) remains gated. Ready for **Security**.
 
 ## Handoffs / blockers / verification evidence
 
@@ -144,9 +144,27 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 | Open questions for owner | **None** for Review. Non-blocking: optional exact browser version pin |
 | Outstanding issues | Non-blocking: IDB RMW not single-tx (REV-R-001); EC id mislabels / boundary test gaps (REV-R-002/003); AC-030 quota path under-tested (REV-R-004). Formal Test/Security/Release not run. B9 Import gated |
 | Downstream dependencies | Test executes formal plan and records real evidence; Security only after Test approval; do not start B9 without owner approval |
-| Recommended next specialist | **Test** |
+| Recommended next specialist | **Test** (complete) |
 | Coding rework required | **No** (optional non-blocking fixes — Coordinator may schedule Coding in parallel) |
 | Review-local evidence | `npm run typecheck` / `npm test` (70) / `npm run build` reconfirmed 2026-11-30 UTC — **not** Test clearance |
+
+### Structured handoff — Test → Security
+
+| Field | Value |
+| --- | --- |
+| Specialist | Test Specialist |
+| Work completed | Stage 6: executed MVP typecheck/test/build; added REV-R-003 boundary + REV-R-004 QuotaExceededError/AbortError cases; recorded honest evidence states; Import UI not failed |
+| Output path | `docs/blueprint/test-plan.md` |
+| Artifact version | **1.1** (Stage 6 Test) |
+| Input artifacts | requirements.md v1.1; architecture.md v1.1; review-report.md v1.0; `personal-notes/` on `cursor/mvp-b1-b8-035c` |
+| Decisions recorded | Export-only MVP automated Test **approved**; Security may start; real-browser quota residual is non-blocking for Security start |
+| Assumptions | See Assumptions section above |
+| Open questions for owner | **None** for Test. Non-blocking: optional owner Chrome/Firefox quota walkthrough (R-007); optional NFR-004 measurement |
+| Outstanding issues | R-007 real-browser quota **blocked** here; NFR-004 unmeasured; optional Coding REV-R-001; B9 Import gated; not deployed |
+| Downstream dependencies | Security runs ADR-004 assessment against production build/CSP; do not start B9 without owner approval |
+| Recommended next specialist | **Security** |
+| Coding remediations required | **No** for Test approval |
+| Test evidence | `npm run typecheck` exit 0; `npm test` **77** passed; `npm run build` exit 0 + CSP; see test-plan.md §5.1 / §14 |
 
 #### Sequenced work packages for Coding (Must + export first; Import gated)
 
@@ -165,5 +183,5 @@ Requirements v1.1 **approved** by owner. Architecture v1.1 **validated**. Projec
 Parallel windows (unchanged): after T-002 → T-003 / T-004 / T-005; after T-003+T-005 → T-006 beside T-007; T-010 beside T-008/T-009 only when export/banners are separate components.
 
 - Coordinator instruction understanding report: `CURSOR_INSTRUCTION_UNDERSTANDING_REPORT.md`.
-- Blockers: **none** for Test start. Import remains gated. No blocking Coding rework from Review.
-- Verification evidence: Coding + Review local gates (typecheck / 70 vitest / build). Formal Test stage not executed. Security/Release not cleared.
+- Blockers: **none** for Security start. Import remains gated. Residuals: R-007 real-browser quota; NFR-004 unmeasured.
+- Verification evidence: Stage 6 Test — typecheck exit 0; vitest **77** passed; build exit 0 with CSP. Security/Release not cleared.

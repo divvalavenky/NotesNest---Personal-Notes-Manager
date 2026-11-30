@@ -1,385 +1,41 @@
 # Testing instructions — Personal Notes Manager
 
-# test-plan.md
+Canonical case catalog and Stage 6 evidence live in `docs/blueprint/test-plan.md` **v1.1**.
 
-## Personal Notes Manager — verification design
+## Scope (export-only MVP)
 
-| Field | Value |
-| --- | --- |
-| Artifact | test-plan.md (with test-cases, test-data strategy, commands, and test.agent notes) |
-| Upstream | PRD v1, requirements.md, architecture.md, project-plan.md, coding-plan.md |
-| Owner | Venky |
-| Product | Personal Notes Manager v1 |
-| Complexity used | small (approved PRD, requirements, architecture, plan, coding spec) |
-| Project-card label | enterprise (metadata mismatch; tests do not add enterprise scope) |
-| Stack under test | TypeScript, React 18, Vite, IndexedDB `personal-notes`, Vitest, Testing Library, fake-indexeddb, plain CSS |
-| Design status | `designed` |
-| Target app | Not implemented, not deployed, and not tested by this document |
-| Fabricated execution | false |
+- Must ACs: **AC-001–026, AC-030–033**
+- Import UI **AC-027–029**: deferred (`IMPORT_ENABLED = false`) — do **not** fail Must for missing Import
+- App: `/workspace/personal-notes/`
+- Do not invent results. States: `designed` | `implemented` | `executed` | `passed` | `failed` | `blocked`
 
-This document designs how to check the local notes workspace. It does not record a Vitest run, a browser session, a build, or a measurement. Every case below has `evidence_state: designed`.
+## Commands (cwd `/workspace/personal-notes`)
 
-## 1. Strategy
-
-Verify behavior from requirements.md. Structure follows architecture.md: pure domain functions, `NotesRepository` as the only IndexedDB writer, one workspace screen, loopback origin, version-1 JSON export. Task order follows project-plan.md and coding batches B1–B8. Import UI (B9 / FR-012 / US-010) is designed and stays outside the MVP gate until that batch is approved. `parseExport` and `replaceLibrary` are still unit-tested in the MVP because the coding spec builds them before the Import control exists.
-
-Layers:
-
-| Layer | What it proves | Tooling (planned) |
-| --- | --- | --- |
-| Domain unit | VR-001–VR-011, literal search, category match, both sorts, closed export schema | Vitest, no IndexedDB, no React |
-| Repository | Commit, reload, read-modify-write, abort, quota, unreadable rows, `library_changed` | Vitest jsdom, fake-indexeddb, BroadcastChannel polyfill |
-| UI | Must acceptance criteria observable in the workspace | Testing Library and user-event |
-| Static / checklist | CSP, no notes HTTP client, README, script names | File inspection after B1 and B8 |
-| Manual | Keyboard, narrow window, Chrome and Firefox quota path, 1,000-note timing target | Owner browser on `127.0.0.1` |
-
-MVP gate, once the app exists and someone runs it:
-
-1. `npm run typecheck` (`tsc -b`, no `--noEmit` flag).
-2. `npm test` (`vitest run` in jsdom).
-3. At B1 and B8, `npm run build` (`vite build`).
-4. UI test titles include AC-001 through AC-026 and AC-030 through AC-033.
-5. `IMPORT_ENABLED` remains false. AC-027, AC-028, and AC-029 stay in the deferred import suite.
-
-A story is done only when its acceptance criteria are observable in a real run. Writing this plan does not finish any story.
-
-Risk focus from the plan: profile-bound IndexedDB (R-001), quota (R-002), unverified 100 ms target (R-003), no merge across tabs (R-005), import replace wiping data (R-006), fake-indexeddb differing from Chrome or Firefox (R-007), CSP versus Vite HMR (R-008), clock skew (R-010). REV-001 and REV-002 are test constraints: typecheck must be `tsc -b`, and the first successful repository commit must post `library_changed` under the jsdom polyfill.
-
-Journey mapping (designed, not executed): UJ-001 capture uses create plus optional category. UJ-002 find and revise uses search plus edit. UJ-003 organize uses category, pin, and filter. UJ-004 recent uses the Recent view. UJ-005 remove uses cancel then confirm delete and reload. UJ-006 backup uses export in the MVP; restore waits for the import suite.
-
-## 2. Suites
-
-| Suite | Level | MVP gate | Cases | evidence_state |
-| --- | --- | --- | --- | --- |
-| domain_validation | unit | yes | 10 | designed 10 |
-| domain_query | unit | yes | 20 | designed 20 |
-| domain_export | unit | yes | 11 | designed 11 |
-| repository | integration | yes | 13 | designed 13 |
-| ui_workspace | ui | yes | 38 | designed 38 |
-| multi_tab | ui | yes | 3 | designed 3 |
-| accessibility | ui + manual | yes | 3 | designed 3 |
-| security_checklist | static | yes | 6 | designed 6 |
-| host_scaffold | static | yes | 5 | designed 5 |
-| performance_capacity | manual target | yes, as a target record | 2 | designed 2 |
-| import_deferred | ui + unit already partly in domain_export and repository | no, until B9 approval | 6 | designed 6 |
-| negative_scope | unit + ui | yes | 4 | designed 4 |
-| **Total** | | | **121** | **designed 121; implemented 0; executed 0; passed 0; failed 0; blocked 0** |
-
-Performance cases are designed targets. A later measurement may pass or fail them. This document records neither.
-
-## 3. Environments
-
-| Environment | Role |
-| --- | --- |
-| Vitest jsdom | Domain, repository, and Testing Library cases. `src/test/setup.ts` installs `fake-indexeddb/auto` and a BroadcastChannel polyfill. Same-name channels deliver to other instances, not the sender. Reset listeners between tests. |
-| `npm run dev` on `http://127.0.0.1:5173` | Owner walkthrough while coding. Strict production CSP stays off this server so Vite HMR can use its local websocket. |
-| `npm run preview` on `http://127.0.0.1:4173` | Production assets and CSP check. |
-| Desktop Chrome and Firefox, current | NFR-009. One manual pass for AC-030 / EC-020 in a real browser, because fake-indexeddb can disagree on quota. |
-| Loopback with external network disabled | AC-033 / EC-024. The page and IndexedDB are already local. |
-| `file://` | Unsupported origin. A negative note in README, not a supported test bed. |
-
-Session UI state (open note, query, filter, Library vs Recent) may reset on reload. Assertions about reload check IndexedDB content, not leftover session state.
-
-## 4. Test data strategy
-
-See the structured `test_data_strategy` for fixtures. Summary:
-
-- Synthetic notes only. Titles like `Launch Plan` and `Alpha`. No personal content, secrets, or copied private notes.
-- Factory `makeNote(overrides)` with stable ids `n-1`, `n-2` in unit tests. Repository create tests expect `crypto.randomUUID()` and then reuse the returned id.
-- Frozen timestamps: `2026-01-01T00:00:00.000Z` created, later instants for updates. Sort uses `Date.parse`, and fixtures keep the original strings.
-- Boundaries: title lengths 0, whitespace, 200, 201; body lengths 0, 100000, 100001; category lengths 0, 40, 41; newline and tab in category; body with newlines and repeated spaces.
-- Search fixtures: `Launch Plan`, body-only phrase `only-in-body`, category `Taxes` absent from title and body, query `.*`, query `  launch plan  `, query longer than 200 characters.
-- Categories `Work` and `work` as two labels.
-- Export fixtures: valid file, empty `notes` array, invalid JSON, `format_version` 2, string `"1"`, duplicate ids, unknown key, note that fails VR-007.
-- Quota fixture: repository double that rejects the next write with `QuotaExceededError` or aborts the transaction, after one successful note exists.
-- Unreadable fixture: one valid note and one row missing `title`.
-- List rendering fixture: a long body that must not appear in the row DOM.
-- Clocks in tests are injected. Local-write clamp and import rejection are separate fixtures.
-
-## 5. Commands
-
-Planned commands from coding-plan.md. None of these were run for this design.
-
-```text
-npm run typecheck
-npm test
-npm run build
+```bash
+npm run typecheck   # tsc -b
+npm test            # vitest run
+npm run build       # vite build
 ```
 
-Scripts, when the app is scaffolded:
+### Stage 6 results (2026-11-30 18:36 IST / Asia/Calcutta)
 
-- `typecheck`: `tsc -b`
-- `test`: `vitest run`
-- `build`: `vite build`
-- `dev`: `vite --host 127.0.0.1 --port 5173 --strictPort`
-- `preview`: `vite preview --host 127.0.0.1 --port 4173 --strictPort`
-
-Batch stops B1–B8 run typecheck and test. B1 and B8 also run build. Optional focused runs later: `npx vitest run src/domain`, `npx vitest run src/persistence`, `npx vitest run src/ui`. If typecheck reports TS5094, the command line still includes `--noEmit`; the fix is to keep `noEmit: true` inside `tsconfig.app.json` and `tsconfig.node.json` and leave the script as `tsc -b`.
-
-Evidence to attach after a real run: the command transcript, the Vitest summary, and for B8 the build output plus the CSP on the preview HTML. A green transcript is what would move a case from `designed` to `executed` or `passed`. This file does not do that.
-
-## 6. Coverage expectations
-
-| Expectation | Gate |
-| --- | --- |
-| Each of AC-001–AC-026 and AC-030–AC-033 has at least one MVP case | MVP |
-| Each of EC-001–EC-026 is traced by a case | MVP, except EC-022’s replace-after-confirm assertion which sits in import_deferred; the parser half is in domain_export |
-| PAC-001–PAC-011 traced in the MVP | MVP |
-| PAC-012 and AC-027–AC-029 | Deferred suite |
-| Domain and persistence statement coverage target | 90% once tests exist. Current coverage is unknown |
-| UI titles name the AC id | B8 |
-| NFR-004 100 ms at 1,000 notes | Manual target, not a CI failure until a baseline is recorded |
-| NFR-007 keyboard path | One automated name check plus one manual pass |
-| No compliance certification | Security checklist is a local design record |
-
-## 7. Case catalog
-
-`evidence_state` for every row is **designed**. Priority Must unless noted.
-
-### domain_validation
-
-| ID | Traces | Expected |
+| Command | State | Result |
 | --- | --- | --- |
-| TC-DV-01 | EC-002, AC-003, VR-001 | Whitespace title is rejected. No note object is produced. |
-| TC-DV-02 | EC-004, VR-002 | Empty body is valid when the title is valid. |
-| TC-DV-03 | EC-005, VR-002 | Body of 100,000 code units is valid. |
-| TC-DV-04 | EC-006, VR-002, FR-016 | Body of 100,001 is rejected. A previously valid body is left unchanged. |
-| TC-DV-05 | EC-007, VR-001 | Title of 200 characters after trim is valid. |
-| TC-DV-06 | EC-008, VR-001 | Title of 201 characters after trim is rejected. |
-| TC-DV-07 | EC-025, VR-002 | Newlines and repeated spaces stay in the body. The body is not trimmed. |
-| TC-DV-08 | VR-003, AC-010 | Null category is valid. A trimmed 1–40 single line is valid. Length 41, newline, or tab is rejected. |
-| TC-DV-09 | VR-007, BR-009 | A local write whose clock is before `created_at` stores `updated_at` equal to `created_at`. The import validator rejects that note instead of clamping. |
-| TC-DV-10 | VR-004 | `pinned` must be boolean. Default for a new draft is false. |
+| `npm run typecheck` | passed | exit 0 |
+| `npm test` | passed | **77** tests / 8 files / exit 0 |
+| `npm run build` | passed | exit 0; CSP meta on `dist/index.html` |
 
-### domain_query
+## Review-owned closures executed in Stage 6
 
-| ID | Traces | Expected |
+| Item | State | Notes |
 | --- | --- | --- |
-| TC-DQ-01 | AC-011, BR-005 | A title substring match is included. |
-| TC-DQ-02 | AC-012 | A phrase that exists only in the body is included. |
-| TC-DQ-03 | AC-013 | A query that matches nothing returns an empty list. Callers keep the stored array. |
-| TC-DQ-04 | AC-014 | `Launch Plan` matches `launch plan`. |
-| TC-DQ-05 | AC-015, EC-011 | Category `Taxes` is not a search hit when title and body omit that word. |
-| TC-DQ-06 | AC-016, BR-006 | An empty query with an active category returns that category’s notes. |
-| TC-DQ-07 | AC-017, BR-007 | Library order is pinned first, then `updated_at` descending via `Date.parse`. |
-| TC-DQ-08 | AC-020, BR-008 | Recent order is `updated_at` descending. |
-| TC-DQ-09 | AC-022 | Recent lists a newer unpinned note before an older pinned note. The pinned flag remains true on the record. |
-| TC-DQ-10 | AC-023, BR-004 | Filter `Work` excludes `work`. |
-| TC-DQ-11 | AC-024 | A note must match the category and the title or body query. |
-| TC-DQ-12 | EC-009 | Query `.*` is a literal substring, not a regular expression. |
-| TC-DQ-13 | EC-010, VR-008 | Leading and trailing spaces are trimmed. Internal spaces still matter. |
-| TC-DQ-14 | EC-012 | `categoryLabels` returns both `Work` and `work`. |
-| TC-DQ-15 | EC-013 | A label with no remaining note is absent from `categoryLabels`. |
-| TC-DQ-16 | EC-014 | When every note is pinned, the library group is those notes by `updated_at` descending. |
-| TC-DQ-17 | EC-026 | Equal `updated_at` breaks by title ascending, then id ascending, in both views. |
-| TC-DQ-18 | EC-003 | Two notes with the same title are both returned and have different ids. |
-| TC-DQ-19 | VR-008 | A query longer than 200 characters is matched using the first 200 after trim. |
-| TC-DQ-20 | BR-006, FR-007 | An empty query and a null category return the full library in library order. |
+| REV-R-003 exact 200 / 100k / empty body | **passed** | `validate.test.ts` EC-004 / EC-005 / EC-007 |
+| REV-R-004 QuotaExceededError / abort | **passed** (automated) | repo stubs + UI mock repository; validation-only titles clarified |
+| Real Chrome/Firefox quota (R-007) | **blocked** | No interactive browser quota session in this environment |
+| NFR-004 100 ms @ 1000 notes | **designed** | Not measured |
 
-### domain_export
+## MVP Test verdict
 
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-DE-01 | AC-025, NFR-012 | `buildExport` sets `format` `personal-notes-export`, numeric `format_version` 1, `exported_at`, and every note field. |
-| TC-DE-02 | EC-001, AC-025 | Zero notes produce `notes: []` and the same envelope. |
-| TC-DE-03 | AC-028 | Invalid JSON returns `{ ok: false }` and does not throw away a caller’s library, because the parser never receives the store. |
-| TC-DE-04 | AC-028, VR-010 | `format_version` other than number 1 fails the file. |
-| TC-DE-05 | AC-028, VR-005 | Duplicate ids fail the whole file. |
-| TC-DE-06 | AC-028, VR-011 | One invalid note fails the file. No partial note list is returned. |
-| TC-DE-07 | ADR-006 | An unknown key on the document or a note fails the file. |
-| TC-DE-08 | EC-022 | A valid version-1 file with an empty `notes` array parses as success. |
-| TC-DE-09 | VR-010 | `format_version` string `"1"` is rejected. |
-| TC-DE-10 | PAC-004 | `parseExport` performs no IndexedDB or repository call. |
-| TC-DE-11 | VR-007, AC-028 | A note with `updated_at` before `created_at` fails import parsing and is not clamped. |
+**Approved** for export-only MVP automated gate. **Security may start.** No Coding remediations required for Test approval (optional REV-R-001 remains Coding non-blocking).
 
-### repository
-
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-RP-01 | AC-002, FR-010 | A second repository instance loads the committed title, body, category, and pin. |
-| TC-RP-02 | AC-019 | A pin committed through `setPinned` is still true after a new instance. |
-| TC-RP-03 | FR-018, BR-009 | `setPinned` then `updateContent` keep pin and content together. `created_at` stays. `updated_at` moves. |
-| TC-RP-04 | AC-006, BR-010 | `delete` removes that id from the next load. There is no trash row. |
-| TC-RP-05 | BR-012 | An aborted `replaceLibrary` leaves the previous store intact. |
-| TC-RP-06 | EC-022 | A committed `replaceLibrary([])` leaves an empty store. |
-| TC-RP-07 | EC-021 | `resetLibrary` clears the store. The UI confirm is a separate case. |
-| TC-RP-08 | AC-030, EC-020 | Quota or abort rejects. The last good note remains. `library_changed` is not posted. |
-| TC-RP-09 | EC-021 | Mixed valid and invalid rows return `ok: false`, `error: unreadable_local_data`, and the readable subset. No invented notes. |
-| TC-RP-10 | PAC-006, REV-002 | A successful `create` returns the note and a second channel observes `{ type: "library_changed" }`. |
-| TC-RP-11 | FR-016 | A validation failure writes nothing and posts nothing. |
-| TC-RP-12 | BR-011 | The id from `create` is unchanged after content and pin updates. |
-| TC-RP-13 | PAC-006, REV-002 | The first successful create under Vitest jsdom completes with the setup polyfill. The test output does not show `BroadcastChannel is not defined`. |
-
-### ui_workspace
-
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-UI-01 | AC-001, US-001 | Saving a non-empty title and optional body shows that note in the library. |
-| TC-UI-02 | AC-002 | Remount or a new repository against the same fake database shows the same title, body, category, and pin. |
-| TC-UI-03 | AC-003, EC-002 | A blank or whitespace title shows a validation message and adds no row. |
-| TC-UI-04 | AC-004, FR-018 | An edit shows the new text and a later `updated_at`. `created_at` is unchanged. |
-| TC-UI-05 | AC-005, EC-017 | Switching notes with dirty title, body, or category asks to save, discard, or cancel. Cancel keeps the draft. |
-| TC-UI-06 | AC-006 | Confirmed delete removes the note from the library, search, category filter, and Recent after reload. |
-| TC-UI-07 | AC-007, EC-023 | Cancelled delete leaves content, pin, and category unchanged. |
-| TC-UI-08 | AC-008 | A saved category label is shown and the filter can limit the list to it. |
-| TC-UI-09 | AC-009 | Clearing the category shows Uncategorized and drops the note from that label’s filter. |
-| TC-UI-10 | AC-010 | The editor offers one category field. A second label is not stored. |
-| TC-UI-11 | AC-011 | A title substring search lists those notes. |
-| TC-UI-12 | AC-012 | A body-only phrase lists that note. |
-| TC-UI-13 | AC-013, FR-017 | No match shows a no-results state. Clearing the query shows the stored notes again. |
-| TC-UI-14 | AC-014 | Search `launch plan` finds `Launch Plan`. |
-| TC-UI-15 | AC-015 | Search `Taxes` does not list a note whose only use of that word is the category. |
-| TC-UI-16 | AC-016 | Clearing the query while a category is selected shows that category’s notes. |
-| TC-UI-17 | AC-017, FR-004 | Every pinned note is above every unpinned note. Inside each group, newer `updated_at` is first. |
-| TC-UI-18 | AC-018 | A successful unpin moves the note out of the pinned group. |
-| TC-UI-19 | AC-019 | After reload the note is still pinned and the pin marker is visible. |
-| TC-UI-20 | AC-020 | Recent lists the newest `updated_at` first. |
-| TC-UI-21 | AC-021 | Saving in Recent moves that note first when its new `updated_at` is latest. |
-| TC-UI-22 | AC-022 | Recent lists the newer unpinned note first and still shows the older note’s pin marker. |
-| TC-UI-23 | AC-023 | Selecting `Work` lists only that exact label. |
-| TC-UI-24 | AC-024 | With a category selected, search keeps only notes that also match title or body. |
-| TC-UI-25 | AC-025, EC-001 | Export downloads UTF-8 JSON named `personal-notes-export.json` with the version-1 envelope. An empty library downloads `notes: []`. |
-| TC-UI-26 | AC-026, NFR-002 | The export path does not call `fetch` with note content. |
-| TC-UI-27 | AC-030, EC-020 | A rejected write shows an error, shows no success message, and the last good copy remains after reload. |
-| TC-UI-28 | AC-031 | An empty library shows an empty state and a create action. |
-| TC-UI-29 | AC-032, FR-013 | Saved notes open into the library with no login, password, or account step. |
-| TC-UI-30 | AC-033, EC-024 | Create, edit, search, pin, filter, and export run against local data with no note-bearing network call. |
-| TC-UI-31 | EC-015 | Pin on a saved note persists immediately and updates `updated_at`. Dirty title, body, and category stay dirty and still prompt. |
-| TC-UI-32 | EC-016 | Pin on an unsaved draft is stored on the first successful save, not before. |
-| TC-UI-33 | EC-018 | Confirmed delete removes the note and discards the dirty draft. |
-| TC-UI-34 | EC-013 | Deleting or relabeling the last note in a category removes that label from the filter. |
-| TC-UI-35 | EC-021 | Unreadable local data shows an error, exports the readable subset, and resets only after confirm. Cancel leaves the store. |
-| TC-UI-36 | NFR-004 | List rows show title, category or Uncategorized, pin, and `updated_at`. The body text is absent from the row. |
-| TC-UI-37 | PAC-012, ADR-003 | With `IMPORT_ENABLED` false, no Import control is rendered. |
-| TC-UI-38 | EC-003 | Two notes with the same title both appear and can both be found by search. |
-
-### multi_tab
-
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-MT-01 | PAC-007, EC-019 | A clean listener reloads the list when it receives `library_changed`. |
-| TC-MT-02 | EC-019 | A dirty editor keeps draft fields and shows that a newer save exists. |
-| TC-MT-03 | REV-002 | The writing tab renders the repository result. Its own post does not clear a dirty draft. |
-
-Two channel instances in one jsdom satisfy the automated case. A two-browser manual pass is optional evidence and is not claimed here.
-
-### accessibility
-
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-A11Y-01 | PAC-008, NFR-007 | Search, category, Library, Recent, New, Save, Delete, Pin, and Export have accessible names and can be reached from the keyboard. |
-| TC-A11Y-02 | NFR-008 | Escape and Cancel on delete, discard, and reset dialogs leave stored data unchanged. Dialogs use `role="dialog"` and `aria-modal="true"`. |
-| TC-A11Y-03 | NFR-007 | A narrow viewport still exposes those same actions. |
-
-### security_checklist
-
-These are local design checks (ADR-004). They are not a penetration test and they claim no compliance certification.
-
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-SEC-01 | PAC-010, NFR-002 | Production preview HTML carries `default-src 'self'; connect-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'none'`. |
-| TC-SEC-02 | NFR-001, NFR-002, INT-003 | Source has no notes HTTP client, telemetry of note content, or account service. |
-| TC-SEC-03 | AC-026 | Note text is absent from the URL and from production `console` output. |
-| TC-SEC-04 | NFR-008 | Delete and local reset ask for an explicit confirm. |
-| TC-SEC-05 | NFR-011 | The checklist adds no login and states that no compliance certification is claimed. |
-| TC-SEC-06 | R-008 | The strict `connect-src 'none'` policy is on the production build, not on the Vite dev server. |
-
-### host_scaffold
-
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-HOST-01 | PAC-001 | `typecheck` is `tsc -b`, `build` is `vite build`, dev and preview bind `127.0.0.1`, and there is no notes HTTP route. |
-| TC-HOST-02 | REV-001, PAC-001 | `noEmit: true` is in `tsconfig.app.json` and `tsconfig.node.json`. The typecheck script text does not contain `--noEmit`. |
-| TC-HOST-03 | REV-002, PAC-006 | `src/test/setup.ts` installs fake-indexeddb and a BroadcastChannel polyfill before tests. |
-| TC-HOST-04 | PAC-011 | README names IndexedDB, `127.0.0.1`, unsupported `file://`, hidden Import, `tsc -b`, and the test polyfill. Export is the backup to copy. |
-| TC-HOST-05 | PAC-005 | UI modules call `NotesRepository` and do not reference the `indexedDB` global. |
-
-### performance_capacity
-
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-PERF-01 | NFR-004 | On the owner machine, with 1,000 notes, changing search, category, pin, or Recent updates the visible list within 100 ms. This is a target. Record the measurement separately. Missing the target leads to an in-memory scan change, not a new service. |
-| TC-PERF-02 | NFR-006, R-002 | A library that cannot fit shows a write error and keeps the last successful store. The 1,000-note and 100,000-character figures are goals bounded by browser quota. |
-
-### import_deferred
-
-Out of the MVP gate until B9 is approved. Parser and replace-transaction cases in domain_export and repository still run in the MVP.
-
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-IM-01 | AC-027, US-010 | After confirm, the library matches the file, including ids and timestamps. |
-| TC-IM-02 | AC-028 | Invalid JSON, wrong version, duplicate ids, or an invalid note leaves current notes unchanged and shows an error. |
-| TC-IM-03 | AC-029, EC-023 | Cancel calls neither `replaceLibrary` nor a write. Current notes stay. |
-| TC-IM-04 | EC-022 | A valid empty `notes` array replaces the library with nothing only after confirm. |
-| TC-IM-05 | PAC-012 | The Import control stays absent until this batch is approved, then the three AC tests are named. |
-| TC-IM-06 | NFR-003 | A failed replace transaction shows an error and leaves the previous library. |
-
-### negative_scope
-
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-NEG-01 | BR-010 | The workspace has no trash view. Recovery copy is an export file the owner still has. |
-| TC-NEG-02 | BR-014, FR-013 | The UI has no account, share, sync, attachment, or third-party notes control. |
-| TC-NEG-03 | BR-003 | Changing one note’s category leaves every other note’s label as it was. |
-| TC-NEG-04 | FR-016, EC-002 | An invalid title on an existing note shows a message and leaves the saved note unchanged after reload. |
-
-## 8. Evidence policy
-
-- Allowed states: `designed`, `implemented`, `executed`, `passed`, `failed`, `blocked`.
-- This artifact uses only `designed`.
-- `passed` requires a command log or report from a run that includes that case. A test file existing on disk would support `implemented` only after the file is actually written. Neither has happened here.
-- `failed` requires a run that asserted the wrong result. `blocked` requires a stated missing dependency. Import cases are scheduled later; they are designed, not blocked.
-- NFR-004 stays a target until a timestamped measurement is stored with the case.
-- fake-indexeddb evidence does not by itself close AC-030 on Chrome or Firefox. TC-UI-27 needs one real-browser check when the UI exists (R-007).
-- Security checklist evidence is a filled `SECURITY.md` plus the CSP on the production HTML. That record still claims no certification.
-
-## 9. Verification skills
-
-| Skill or workflow | When |
-| --- | --- |
-| `/tdd` | While implementing a batch, write the named tests with the code they check. |
-| `/verify-app` or the session’s app verify command | After the workspace exists, walk create, search, pin, delete, and export in the browser. A screenshot of the shell is not the walkthrough. |
-| Batch stop from coding-plan | After each batch: `npm run typecheck` and `npm test`. Add `npm run build` at B1 and B8. Stop before the next batch. |
-| `/blast-radius` | Optional before changing `selectVisible` or `NotesRepository`, because domain, export, and UI cases depend on them. |
-| `/swarm` | Do not use it to implement or “pass” B1–B8 in one shot. |
-
-Skills are recommendations. None were invoked to produce this design.
-
-## 10. test.agent.md
-
-- requirements.md wins on behavior. architecture.md wins on structure. coding-plan.md wins on file paths, `tsc -b`, and the BroadcastChannel polyfill.
-- Implement and run MVP cases with B1–B8. Leave TC-IM-* unmounted in the UI until B9 is approved.
-- Put the AC, EC, or PAC id in the test title so PAC-009 can be checked by title search.
-- Domain tests must not open IndexedDB. Parser tests must not call the repository.
-- UI tests call the repository. They do not open IndexedDB themselves.
-- A failed validation or aborted write expectation includes a visible error and the previous note.
-- Keep fixtures synthetic. Do not print full note bodies in CI logs.
-- Do not set `implemented_target_app`, `deployed`, or any case to `passed` unless that run happened.
-- Producing this design did not create the application or a test suite.
-
-## 11. Assumptions
-
-- Audience is Venky only. Tests cover one local owner. They do not add student or professional tenants.
-- Complexity under test is small. The enterprise project label does not add suites for accounts, sync, or services.
-- MVP verification stops at B8. Import UI cases are specified and excluded from that gate.
-- Length limits use JavaScript UTF-16 code units, as architecture decided.
-- Category match is case-sensitive. Import, when approved, replaces the library.
-- Dirty prompts cover title, body, and category. Pin on a saved note is its own write.
-- jsdom needs the BroadcastChannel polyfill. The repository still posts after commit.
-- NFR-004 and NFR-006 are targets. This design does not invent a benchmark result.
-- Chrome and Firefox on loopback are the manual browsers. Exact versions are not mandated.
-- PRD section 10 contradictions were unreadable. No extra test constraint was taken from them.
-
-## 12. Open questions
-
-- Should `complexity_profile` change from enterprise to small? The suite list already follows small.
-- Should B9 import enter the first usable build? Until you approve it, TC-IM-* stay out of the MVP gate.
-- Are there readable contradiction texts from PRD section 10 that should add cases?
-- Are UTF-16 limits (title 200, body 100,000, category 40) the lengths to enforce in tests?
-- Should the 100 ms list target become a CI gate, or stay a manual measurement on your machine? This plan keeps it manual.
-- For the real-browser AC-030 check, is one pass on both Chrome and Firefox required, or is your daily browser enough? This plan recommends both once the UI exists.
-
-## 13. Execution honesty
-
-The Personal Notes Manager application has not been implemented, deployed, or tested in this session. No case is `passed`. `fabricated` is false. `implemented_target_app` is false. `deployed` is false.
-
+Evidence detail: `docs/blueprint/test-plan.md` §5.1 / §14; agent store `internal/test-stage6-evidence.md`.
