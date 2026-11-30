@@ -136,7 +136,7 @@ describe("Workspace B6 organize find export", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("AC-030 rejected write shows banner and leaves previous note", async () => {
+  it("AC-030 validation rejected write shows banner and leaves previous note", async () => {
     const user = userEvent.setup();
     const repository = createIndexedDbNotesRepository();
     await repository.create({

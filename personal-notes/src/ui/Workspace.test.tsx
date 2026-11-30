@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IMPORT_ENABLED } from "../config";
+import type { NotesRepository } from "../persistence/NotesRepository";
 import { createIndexedDbNotesRepository } from "../persistence/indexedDbNotesRepository";
 import { NOTES_CHANNEL } from "../persistence/notifyLibraryChanged";
 import { Workspace } from "./Workspace";
@@ -352,6 +353,44 @@ describe("Workspace Must AC map (B8)", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     const load = await createIndexedDbNotesRepository().loadLibrary();
     expect(load.ok && load.notes[0]?.title).toBe("Solid");
+  });
+
+  it("AC-030 / TC-UI-27 QuotaExceededError shows writeError and leaves previous note", async () => {
+    const user = userEvent.setup();
+    const real = createIndexedDbNotesRepository();
+    await real.create({
+      title: "Solid",
+      body: "kept",
+      category: null,
+      pinned: false,
+    });
+    const quota = new DOMException(
+      "The quota has been exceeded.",
+      "QuotaExceededError"
+    );
+    const repository: NotesRepository = {
+      loadLibrary: () => real.loadLibrary(),
+      create: (draft) => real.create(draft),
+      updateContent: async () => {
+        throw quota;
+      },
+      setPinned: (id, pinned) => real.setPinned(id, pinned),
+      delete: (id) => real.delete(id),
+      replaceLibrary: (notes) => real.replaceLibrary(notes),
+      resetLibrary: () => real.resetLibrary(),
+    };
+    render(<Workspace repository={repository} />);
+    await user.click(await screen.findByText("Solid"));
+    await user.type(screen.getByLabelText(/^Body$/i), " more");
+    await user.click(screen.getByRole("button", { name: /^Save$/i }));
+    const banner = await screen.findByRole("alert");
+    expect(banner).toHaveTextContent(
+      /Could not save the note\. The previous saved copy was left unchanged\./i
+    );
+    expect(banner).not.toHaveClass("banner-success");
+    const load = await createIndexedDbNotesRepository().loadLibrary();
+    expect(load.ok && load.notes[0]?.title).toBe("Solid");
+    expect(load.ok && load.notes[0]?.body).toBe("kept");
   });
 
   it("AC-033 no note-bearing network call while using the workspace", async () => {

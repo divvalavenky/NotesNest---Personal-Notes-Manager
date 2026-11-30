@@ -76,7 +76,7 @@ _See architecture output._
 
 ## Missing upstream artifacts
 
-- None for Review (`docs/blueprint/review-report.md` v1.0 present). Formal Test/Security/Release execution still outstanding.
+- None for Test (`docs/blueprint/test-plan.md` v1.1 Stage 6 executed). Formal Security/Release execution still outstanding.
 
 ## Unresolved conflicts
 

@@ -1,5 +1,5 @@
 import { IDBFactory } from "fake-indexeddb";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Note } from "../domain/note";
 import { ValidationError } from "../domain/validate";
 import {
@@ -40,6 +40,10 @@ async function seedRaw(note: Note): Promise<void> {
 describe("indexedDbNotesRepository", () => {
   beforeEach(() => {
     resetIndexedDb();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("AC-002 create then reload via a new repository instance keeps the note", async () => {
@@ -150,7 +154,7 @@ describe("indexedDbNotesRepository", () => {
     expect(load.ok && load.notes.map((n) => n.id)).toEqual([kept.id]);
   });
 
-  it("AC-030 / EC-020 rejected write does not report success and posts no library_changed", async () => {
+  it("AC-030 / EC-020 validation rejected write does not report success and posts no library_changed", async () => {
     const repo = createIndexedDbNotesRepository();
     const listener = new BroadcastChannel(NOTES_CHANNEL);
     const messages: unknown[] = [];
@@ -189,6 +193,119 @@ describe("indexedDbNotesRepository", () => {
     const load = await createIndexedDbNotesRepository().loadLibrary();
     expect(load.ok && load.notes[0].title).toBe("Ok");
     listener.close();
+  });
+
+  it("AC-030 / EC-020 / TC-RP-08 QuotaExceededError on create leaves last good note and posts no library_changed", async () => {
+    const repo = createIndexedDbNotesRepository();
+    const kept = await repo.create({
+      title: "Kept",
+      body: "good",
+      category: null,
+      pinned: false,
+    });
+
+    const listener = new BroadcastChannel(NOTES_CHANNEL);
+    const messages: unknown[] = [];
+    listener.onmessage = (event) => {
+      messages.push(event.data);
+    };
+
+    const quota = new DOMException(
+      "The quota has been exceeded.",
+      "QuotaExceededError"
+    );
+    vi.spyOn(IDBObjectStore.prototype, "add").mockImplementation(() => {
+      throw quota;
+    });
+
+    await expect(
+      repo.create({
+        title: "Too large",
+        body: "x",
+        category: null,
+        pinned: false,
+      })
+    ).rejects.toBe(quota);
+    expect(messages).toEqual([]);
+
+    const load = await createIndexedDbNotesRepository().loadLibrary();
+    expect(load.ok && load.notes.map((n) => n.id)).toEqual([kept.id]);
+    expect(load.ok && load.notes[0]?.title).toBe("Kept");
+    listener.close();
+  });
+
+  it("AC-030 / EC-020 / TC-RP-08 QuotaExceededError on updateContent leaves previous note and posts no library_changed", async () => {
+    const repo = createIndexedDbNotesRepository();
+    const kept = await repo.create({
+      title: "Stable",
+      body: "original",
+      category: null,
+      pinned: false,
+    });
+
+    const listener = new BroadcastChannel(NOTES_CHANNEL);
+    const messages: unknown[] = [];
+    listener.onmessage = (event) => {
+      messages.push(event.data);
+    };
+
+    const quota = new DOMException(
+      "The quota has been exceeded.",
+      "QuotaExceededError"
+    );
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw quota;
+    });
+
+    await expect(
+      repo.updateContent(kept.id, {
+        title: "Stable",
+        body: "replacement that cannot fit",
+        category: null,
+      })
+    ).rejects.toBe(quota);
+    expect(messages).toEqual([]);
+
+    const load = await createIndexedDbNotesRepository().loadLibrary();
+    expect(load.ok && load.notes[0]?.title).toBe("Stable");
+    expect(load.ok && load.notes[0]?.body).toBe("original");
+    listener.close();
+  });
+
+  it("TC-RP-05 AbortError during replaceLibrary clear leaves the previous store intact", async () => {
+    const repo = createIndexedDbNotesRepository();
+    const kept = await repo.create({
+      title: "Pre-replace",
+      body: "",
+      category: null,
+      pinned: false,
+    });
+
+    const abortError = new DOMException(
+      "The transaction was aborted.",
+      "AbortError"
+    );
+    vi.spyOn(IDBObjectStore.prototype, "clear").mockImplementation(() => {
+      throw abortError;
+    });
+
+    await expect(
+      repo.replaceLibrary([
+        {
+          id: "n-new",
+          title: "Replacement",
+          body: "",
+          category: null,
+          pinned: false,
+          created_at: "2024-01-01T00:00:00.000Z",
+          updated_at: "2024-01-01T00:00:00.000Z",
+        },
+      ])
+    ).rejects.toBe(abortError);
+
+    const load = await createIndexedDbNotesRepository().loadLibrary();
+    expect(load.ok && load.notes.map((n) => n.id)).toEqual([kept.id]);
+    expect(load.ok && load.notes[0]?.title).toBe("Pre-replace");
   });
 
   it("EC-021 loadLibrary returns unreadable_local_data with readable subset when mixed records", async () => {

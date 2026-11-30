@@ -23,46 +23,75 @@ describe("VR-001 title validation", () => {
     expect(normalizeTitle("  Hello  ")).toBe("Hello");
   });
 
-  it("rejects title longer than 200 UTF-16 code units", () => {
+  it("EC-007 / TC-DV-05 title of exactly 200 UTF-16 code units after trim is valid", () => {
+    const title = "t".repeat(200);
+    expect(normalizeTitle(title)).toBe(title);
+    expect(
+      validateDraft({ title, body: "", category: null, pinned: false }).title
+    ).toBe(title);
+  });
+
+  it("EC-008 / TC-DV-06 rejects title longer than 200 UTF-16 code units", () => {
     expect(() => normalizeTitle("x".repeat(201))).toThrow(ValidationError);
   });
 });
 
 describe("VR-002 body validation", () => {
-  it("EC-004 keeps newlines and spaces and does not trim body", () => {
+  it("EC-004 / TC-DV-02 empty body is valid when the title is valid", () => {
+    expect(normalizeBody("")).toBe("");
+    const draft = validateDraft({
+      title: "Ok",
+      body: "",
+      category: null,
+      pinned: false,
+    });
+    expect(draft.body).toBe("");
+  });
+
+  it("EC-025 keeps newlines and spaces and does not trim body", () => {
     const body = "  line1\nline2  ";
     expect(normalizeBody(body)).toBe(body);
   });
 
-  it("rejects body longer than 100000 UTF-16 code units", () => {
+  it("EC-005 / TC-DV-03 body of exactly 100000 UTF-16 code units is valid", () => {
+    const body = "a".repeat(100_000);
+    expect(normalizeBody(body)).toBe(body);
+    expect(
+      validateDraft({ title: "Ok", body, category: null, pinned: false }).body
+        .length
+    ).toBe(100_000);
+  });
+
+  it("EC-006 / TC-DV-04 rejects body longer than 100000 UTF-16 code units", () => {
     expect(() => normalizeBody("a".repeat(100_001))).toThrow(ValidationError);
   });
 });
 
 describe("VR-003 category validation", () => {
-  it("EC-005 clears blank category to null", () => {
+  it("VR-003 blank category clears to null", () => {
     expect(normalizeCategory("   ")).toBeNull();
     expect(normalizeCategory(null)).toBeNull();
   });
 
-  it("EC-006 rejects category with newline or tab", () => {
+  it("TC-DV-08 rejects category with newline or tab", () => {
     expect(() => normalizeCategory("Work\nHome")).toThrow(ValidationError);
     expect(() => normalizeCategory("Work\tHome")).toThrow(ValidationError);
   });
 
-  it("trims and accepts a single-line category up to 40 characters", () => {
+  it("TC-DV-08 trims and accepts a single-line category up to 40 characters", () => {
     expect(normalizeCategory("  Work  ")).toBe("Work");
+    expect(() => normalizeCategory("c".repeat(41))).toThrow(ValidationError);
   });
 });
 
 describe("VR-005 id validation", () => {
-  it("EC-007 rejects empty id", () => {
+  it("VR-005 rejects empty id", () => {
     expect(() => validateId("")).toThrow(ValidationError);
   });
 });
 
 describe("VR-006 / VR-007 timestamps", () => {
-  it("EC-008 rejects non ISO-8601 created_at", () => {
+  it("VR-006 rejects non ISO-8601 created_at", () => {
     expect(() =>
       validateNote({
         id: "n1",
@@ -76,7 +105,7 @@ describe("VR-006 / VR-007 timestamps", () => {
     ).toThrow(/ISO-8601/);
   });
 
-  it("EC-025 local write clamps updated_at backwards to created_at; import rejects", () => {
+  it("TC-DV-09 local write clamps updated_at backwards to created_at; import rejects", () => {
     const created = "2024-06-01T12:00:00.000Z";
     const earlier = "2024-05-01T12:00:00.000Z";
     expect(resolveUpdatedAtForLocalWrite(created, earlier)).toBe(created);
