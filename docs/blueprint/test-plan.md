@@ -5,20 +5,20 @@
 | Field | Value |
 | --- | --- |
 | Artifact | test-plan.md (with test-cases, test-data strategy, commands, and test.agent notes) |
-| Artifact version | **1.2** (SEC remediation re-evidence 2026-11-30) |
-| Upstream | PRD v1, requirements.md v1.1, architecture.md v1.1, project-plan.md v1.1, coding-plan.md, review-report.md **v1.1** |
+| Artifact version | **1.3** (Import B9 enablement Test evidence 2026-11-30) |
+| Upstream | PRD v1, requirements.md **v1.2**, architecture.md **v1.2**, project-plan.md **v1.2**, coding-plan.md (B9), review-report.md **v1.2** §10 |
 | Owner | Venky |
 | Product | Personal Notes Manager v1 |
 | Complexity used | small (approved PRD, requirements, architecture, plan, coding spec) |
 | Project-card label | enterprise (metadata mismatch; tests do not add enterprise scope) |
 | Stack under test | TypeScript, React 18, Vite, IndexedDB `personal-notes`, Vitest, Testing Library, fake-indexeddb, plain CSS |
-| Design status | `designed` (catalog retained) + **executed** / **passed** for MVP + SEC re-evidence |
-| Target app | `/workspace/personal-notes/` on `cursor/sec-remediation-001-003-d4f2` (PR #5) — **implemented**; **not deployed** |
+| Design status | `designed` (catalog retained) + **executed** / **passed** for MVP + SEC re-evidence + **Import B9** |
+| Target app | `/workspace/personal-notes/` on `cursor/import-b9-enablement-1661` (PR #10) — **implemented**; **not deployed** |
 | Fabricated execution | false |
-| MVP Test verdict | **Approved** (Stage 6). **SEC re-evidence: Approved** — Security may **re-start** |
-| Residual | Real-browser Chrome/Firefox quota induction for AC-030 (R-007) **blocked** in this environment; NFR-004 100 ms target **not measured** |
+| MVP Test verdict | **Approved** (Stage 6). **SEC re-evidence: Approved**. **Import B9 Test: Approved** — Security may **start** Import re-verify |
+| Residual | Real-browser Chrome/Firefox quota induction for AC-030 (R-007) **blocked** in this environment; NFR-004 100 ms target **not measured**; REV-IMP-002/003 optional residuals |
 
-Stage 6 executed formal MVP commands under `/workspace/personal-notes` and added missing REV-R-003 / REV-R-004 cases. Import UI (AC-027–029) remains deferred — not a Must failure. §15 records the post–SEC-001/003 remediation re-run on PR #5.
+Stage 6 executed formal MVP commands under `/workspace/personal-notes` and added missing REV-R-003 / REV-R-004 cases. §15 records the post–SEC-001/003 remediation re-run on PR #5. **§16** records Import-enabled Test evidence on PR #10 (`IMPORT_ENABLED=true`; AC-027–029 + SEC-003 regression).
 
 ## 1. Strategy
 
@@ -40,7 +40,7 @@ MVP gate, once the app exists and someone runs it:
 2. `npm test` (`vitest run` in jsdom).
 3. At B1 and B8, `npm run build` (`vite build`).
 4. UI test titles include AC-001 through AC-026 and AC-030 through AC-033.
-5. `IMPORT_ENABLED` remains false. AC-027, AC-028, and AC-029 stay in the deferred import suite.
+5. For the **Import-enabled** build: `IMPORT_ENABLED` is **true**. AC-027, AC-028, and AC-029 are in the active gate (see §16). Historical MVP gate kept Import deferred.
 
 A story is done only when its acceptance criteria are observable in a real run. Writing this plan does not finish any story.
 
@@ -62,9 +62,9 @@ Journey mapping (designed, not executed): UJ-001 capture uses create plus option
 | security_checklist | static | yes | 6 | **passed** file/build inspection this session (CSP meta, no product `fetch`, SECURITY.md present) — not Security stage clearance |
 | host_scaffold | static | yes | 5 | **passed** (`tsc -b`, loopback scripts, `noEmit` in tsconfigs, setup polyfill, README, UI uses repository only) |
 | performance_capacity | manual target | yes, as a target record | 2 | **designed** only — NFR-004 not measured; capacity error path covered via quota mocks |
-| import_deferred | ui + unit already partly in domain_export and repository | no, until B9 approval | 6 | **designed** / deferred (UI gated); parser + replace unit paths **passed** in MVP |
+| import_deferred → **import_enabled** | ui + unit (domain_export / repository) | **yes for Import-enabled build** | 6+ | **passed** on PR #10 — AC-027/028/029 + EC-022/027 + REV-IMP-001 field-fail UI; parser + replace unit paths still **passed** |
 | negative_scope | unit + ui | yes | 4 | **passed** via UI/domain coverage (no trash/account; category isolation; invalid title leaves saved note) |
-| **Total** | | | **121** | MVP automated Must gate: **passed**. Residuals: real-browser quota **blocked**; NFR-004 **designed**; Import UI **deferred** |
+| **Total** | | | **121+** | Import-enabled automated gate: **passed** (94 Vitest). Residuals: real-browser quota **blocked**; NFR-004 **designed** |
 
 Performance cases remain targets until a timestamped owner-machine measurement is stored.
 
@@ -132,7 +132,28 @@ npx vitest run -t 'SEC-001|SEC-003|REV-SEC-R'  # 10 passed / 77 skipped
 | `npm test` | **passed** 87/87 | Prior 85 Coding/Review cases + 2 Test-added REV-SEC-R cases |
 | `npm run build` | **passed** exit 0 | CSP meta includes `object-src 'none'; frame-src 'none'; frame-ancestors 'none'` |
 | SEC filter | **passed** 10 | SV-001 / SV-003 / REV-SEC-R-001 / REV-SEC-R-002 titles |
-| `IMPORT_ENABLED` | **false** (confirmed) | Import UI still gated — not a Must failure |
+| `IMPORT_ENABLED` | **false** (confirmed at that time) | Import UI still gated on PR #5 — not a Must failure then |
+
+### 5.3 Import B9 enablement evidence (cwd `/workspace/personal-notes`)
+
+Run at **2026-11-30 19:44 IST** (Asia/Calcutta; machine UTC `2026-11-30T14:14:04Z`) on `cursor/import-b9-enablement-1661` (PR #10):
+
+```text
+npm run typecheck   # tsc -b → exit 0
+npm test            # vitest run → 8 files, 94 passed, exit 0
+npm run build       # vite build → exit 0; CSP meta present (incl. object-src / frame-src / frame-ancestors)
+npx vitest run -t 'AC-027|AC-028|AC-029|EC-022|EC-027|REV-IMP-001'  # 9 passed / 85 skipped
+npx vitest run -t 'SEC-001|SEC-003|REV-SEC-R|SV-001|SV-003'         # 10 passed / 84 skipped
+```
+
+| Command | Result | Notes |
+| --- | --- | --- |
+| `npm run typecheck` | **passed** exit 0 | Same `tsc -b` gate |
+| `npm test` | **passed** 94/94 | Prior 93 Coding/Review + 1 Test-added REV-IMP-001 AC-028 field-fail UI case |
+| `npm run build` | **passed** exit 0 | CSP meta includes `object-src 'none'; frame-src 'none'; frame-ancestors 'none'` |
+| Import AC filter | **passed** 9 | AC-027, AC-028 (JSON / version / dup / field-fail), AC-029, EC-022, EC-027 |
+| SEC filter | **passed** 10 | SEC-001 / SV-001 / SEC-003 / SV-003 / REV-SEC-R-001 / REV-SEC-R-002 |
+| `IMPORT_ENABLED` | **true** (confirmed) | Import UI in gate |
 
 Scripts in `package.json`:
 
@@ -142,7 +163,7 @@ Scripts in `package.json`:
 - `dev`: `vite --host 127.0.0.1 --port 5173 --strictPort`
 - `preview`: `vite preview --host 127.0.0.1 --port 4173 --strictPort`
 
-Transcripts: Stage 6 in agent store `internal/test-stage6-evidence.md`; SEC re-evidence in `internal/test-sec-remediation-reevidence.md`.
+Transcripts: Stage 6 in agent store `internal/test-stage6-evidence.md`; SEC re-evidence in `internal/test-sec-remediation-reevidence.md`; Import B9 in `internal/test-import-b9-evidence.md`.
 
 ## 6. Coverage expectations
 
@@ -151,7 +172,7 @@ Transcripts: Stage 6 in agent store `internal/test-stage6-evidence.md`; SEC re-e
 | Each of AC-001–AC-026 and AC-030–AC-033 has at least one MVP case | MVP |
 | Each of EC-001–EC-026 is traced by a case | MVP, except EC-022’s replace-after-confirm assertion which sits in import_deferred; the parser half is in domain_export |
 | PAC-001–PAC-011 traced in the MVP | MVP |
-| PAC-012 and AC-027–AC-029 | Deferred suite |
+| PAC-012 and AC-027–AC-029 | **Active** for Import-enabled build (§16); historically deferred until B9 |
 | Domain and persistence statement coverage target | 90% once tests exist. Current coverage is unknown |
 | UI titles name the AC id | B8 |
 | NFR-004 100 ms at 1,000 notes | Manual target, not a CI failure until a baseline is recorded |
@@ -327,18 +348,18 @@ These are local design checks (ADR-004). They are not a penetration test and the
 | TC-PERF-01 | NFR-004 | On the owner machine, with 1,000 notes, changing search, category, pin, or Recent updates the visible list within 100 ms. This is a target. Record the measurement separately. Missing the target leads to an in-memory scan change, not a new service. |
 | TC-PERF-02 | NFR-006, R-002 | A library that cannot fit shows a write error and keeps the last successful store. The 1,000-note and 100,000-character figures are goals bounded by browser quota. |
 
-### import_deferred
+### import_enabled (was import_deferred)
 
-Out of the MVP gate until B9 is approved. Parser and replace-transaction cases in domain_export and repository still run in the MVP.
+**Active** for Import-enabled build after B9 / owner approval. Parser and replace-transaction cases in domain_export and repository still run.
 
-| ID | Traces | Expected |
-| --- | --- | --- |
-| TC-IM-01 | AC-027, US-010 | After confirm, the library matches the file, including ids and timestamps. |
-| TC-IM-02 | AC-028 | Invalid JSON, wrong version, duplicate ids, or an invalid note leaves current notes unchanged and shows an error. |
-| TC-IM-03 | AC-029, EC-023 | Cancel calls neither `replaceLibrary` nor a write. Current notes stay. |
-| TC-IM-04 | EC-022 | A valid empty `notes` array replaces the library with nothing only after confirm. |
-| TC-IM-05 | PAC-012 | The Import control stays absent until this batch is approved, then the three AC tests are named. |
-| TC-IM-06 | NFR-003 | A failed replace transaction shows an error and leaves the previous library. |
+| ID | Traces | Expected | evidence_state (PR #10 §16) |
+| --- | --- | --- | --- |
+| TC-IM-01 | AC-027, US-010 | After confirm, the library matches the file, including ids and timestamps. | **passed** |
+| TC-IM-02 | AC-028 | Invalid JSON, wrong version, duplicate ids, or an invalid note leaves current notes unchanged and shows an error. | **passed** (incl. REV-IMP-001 title-length UI) |
+| TC-IM-03 | AC-029, EC-023 | Cancel calls neither `replaceLibrary` nor a write. Current notes stay. | **passed** |
+| TC-IM-04 | EC-022 | A valid empty `notes` array replaces the library with nothing only after confirm. | **passed** |
+| TC-IM-05 | PAC-012 | Import control present when `IMPORT_ENABLED=true`; AC-027–029 named. | **passed** |
+| TC-IM-06 | NFR-003 | A failed replace transaction shows an error and leaves the previous library. | **passed** (repo abort + UI failure path from prior suites; Import confirm uses same `replaceLibrary`) |
 
 ### negative_scope
 
@@ -355,7 +376,7 @@ Out of the MVP gate until B9 is approved. Parser and replace-transaction cases i
 - Stage 6 uses real Vitest / typecheck / build / static inspection evidence — **not invented**.
 - `passed` requires a command log or report from a run that includes that case.
 - `failed` requires a run that asserted the wrong result. `blocked` requires a stated missing dependency.
-- Import UI cases (TC-IM-*) remain **deferred** / designed for B9 — not Must failures.
+- Import UI cases (TC-IM-*) are **in gate** for the Import-enabled build (§16). Historical MVP deferred them until B9.
 - NFR-004 stays a **designed** target until a timestamped measurement is stored.
 - **REV-R-004 honesty:** Vitest now exercises real `QuotaExceededError` / `AbortError` (stubbed IDB + mock repository). That closes the automated gap. It does **not** close R-007 real Chrome/Firefox quota induction — that remains **blocked** here (no interactive browser quota session). Security may still start.
 - Security checklist static pass is a local design record + CSP on production HTML. It is **not** Security stage clearance.
@@ -375,7 +396,7 @@ Skills are recommendations. None were invoked to produce this design.
 ## 10. test.agent.md
 
 - requirements.md wins on behavior. architecture.md wins on structure. coding-plan.md wins on file paths, `tsc -b`, and the BroadcastChannel polyfill.
-- Implement and run MVP cases with B1–B8. Leave TC-IM-* unmounted in the UI until B9 is approved.
+- Implement and run MVP cases with B1–B8. TC-IM-* are **mounted** for B9 (`IMPORT_ENABLED=true`).
 - Put the AC, EC, or PAC id in the test title so PAC-009 can be checked by title search.
 - Domain tests must not open IndexedDB. Parser tests must not call the repository.
 - UI tests call the repository. They do not open IndexedDB themselves.
@@ -388,7 +409,7 @@ Skills are recommendations. None were invoked to produce this design.
 
 - Audience is Venky only. Tests cover one local owner. They do not add student or professional tenants.
 - Complexity under test is small. The enterprise project label does not add suites for accounts, sync, or services.
-- MVP verification stops at B8. Import UI cases are specified and excluded from that gate.
+- Historical MVP verification stopped at B8. Import UI cases are **in gate** for the Import-enabled build (§16).
 - Length limits use JavaScript UTF-16 code units, as architecture decided.
 - Category match is case-sensitive. Import, when approved, replaces the library.
 - Dirty prompts cover title, body, and category. Pin on a saved note is its own write.
@@ -399,7 +420,7 @@ Skills are recommendations. None were invoked to produce this design.
 
 ## 12. Open questions
 
-- Should B9 import enter the first usable build? Until you approve it, TC-IM-* stay out of the MVP gate.
+- B9 Import is **owner-approved** and in the Import-enabled Test gate (§16). Historical MVP deferred it.
 - Are there readable contradiction texts from PRD section 10 that should add cases?
 - Are UTF-16 limits (title 200, body 100,000, category 40) the lengths to enforce in tests?
 - Should the 100 ms list target become a CI gate, or stay a manual measurement on your machine? This plan keeps it manual.
@@ -407,10 +428,10 @@ Skills are recommendations. None were invoked to produce this design.
 
 ## 13. Execution honesty
 
-- `fabricated` is **false**. Stage 6 `passed` claims cite §5.1 / §14; SEC re-evidence cites §5.2 / §15.
+- `fabricated` is **false**. Stage 6 `passed` claims cite §5.1 / §14; SEC re-evidence cites §5.2 / §15; Import B9 cites §5.3 / §16.
 - `implemented_target_app` is **true** (`/workspace/personal-notes/`).
 - `deployed` is **false**.
-- Import UI was **not** treated as a Must defect (`IMPORT_ENABLED === false`).
+- Import UI is **enabled** on PR #10 (`IMPORT_ENABLED === true`) and AC-027–029 are **passed**.
 - Real-browser AC-030 quota and NFR-004 timing were **not** marked passed.
 
 ## 14. Stage 6 execution record (Test Specialist)
@@ -501,3 +522,65 @@ Skills are recommendations. None were invoked to produce this design.
 | Outstanding issues | R-007 real-browser quota **blocked**; NFR-004 unmeasured; optional Coding REV-R-001; B9 Import gated; Security not cleared |
 | Downstream dependencies | **Security** re-verifies ADR-004 / SEC-001/003 against production build; do not start Release or B9 without clearance/approval |
 | Recommended next specialist | **Security** |
+
+## 16. Import B9 enablement evidence (Test Specialist)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Test Specialist |
+| Date | 2026-11-30 (Asia/Calcutta) |
+| Evidence time | **19:44 IST** / machine UTC `2026-11-30T14:14:04Z` |
+| App path | `/workspace/personal-notes/` |
+| Branch / PR | `cursor/import-b9-enablement-1661` / [PR #10](https://github.com/divvalavenky/NotesNest---Personal-Notes-Manager/pull/10) |
+| Input | requirements **v1.2**; architecture **v1.2**; project-plan **v1.2**; coding-plan B9; review-report.md **v1.2** §10 |
+| Vitest | **94 passed** / 8 files / exit 0 |
+| Typecheck | exit 0 (`tsc -b`) |
+| Build | exit 0; CSP meta present (incl. object/frame ancestors) |
+| `IMPORT_ENABLED` | **true** (confirmed in `src/config.ts`) |
+| AC-027 | **passed** — confirm replaces library with file ids/timestamps |
+| AC-028 | **passed** — invalid JSON; wrong version; duplicate ids; **REV-IMP-001** title length 201 field-fail UI |
+| AC-029 | **passed** — cancel leaves library unchanged |
+| EC-022 / EC-027 | **passed** — empty `notes:[]` only after confirm; dirty cancel keep / confirm discard |
+| SEC-001 / SEC-003 | **passed** — filter 10 (caps retained; `parseExport` / `validateId` unchanged by B9) |
+| Full suite regression | **passed** (94/94) |
+| Residuals | R-007 real-browser quota **blocked**; NFR-004 **designed** / unmeasured; REV-IMP-002/003 optional (not required for approval) |
+| Import B9 Test approval | **Yes** — Security may **start** Import-enabled re-verify |
+| Release | **Do not start** (Security clearance for Import-enabled build still required) |
+| Fabricated | **false** |
+
+### Case evidence states (Import focus)
+
+| Case | evidence_state | Notes |
+| --- | --- | --- |
+| Full suite regression | **passed** | typecheck + 94 vitest + build |
+| AC-027 replace-on-confirm | **passed** | `Workspace.test.tsx` |
+| AC-028 invalid JSON / version / dup ids | **passed** | UI |
+| REV-IMP-001 / AC-028 field validation UI | **passed** | title length 201 → banner, no write (added this pass) |
+| AC-029 cancel | **passed** | UI |
+| EC-022 empty after confirm | **passed** | UI |
+| EC-027 dirty discard | **passed** | UI |
+| SEC-001 / SV-001 | **passed** | filter still green |
+| SEC-003 / SV-003 / REV-SEC-R-* | **passed** | caps still enforced |
+| R-007 real-browser quota | **blocked** | no interactive browser session |
+| NFR-004 timing | **designed** | not measured |
+| REV-IMP-002 same-id hydrate | **designed** | optional; not blocking |
+| REV-IMP-003 dialog overwrite | **designed** | optional Coding residual |
+
+### Structured handoff — Test → Security (Import B9)
+
+| Field | Value |
+| --- | --- |
+| Specialist | Test Specialist |
+| Work completed | Formal Import-enabled Test on PR #10: typecheck/full suite/build; AC-027/028/029 (+ EC-022/027); SEC-003 caps regression; added REV-IMP-001 UI field-fail; recorded honest evidence; bumped this plan to **v1.3** |
+| Output path | `docs/blueprint/test-plan.md` |
+| Artifact version | **1.3** |
+| Decisions recorded | Import B9 automated Test **approved**; **Security may start** Import re-verify; Release still blocked until Security clears Import-enabled build; export-only Stage 8 clearance does **not** cover Import |
+| Assumptions | UTF-16 limits; case-sensitive categories; replace-not-merge; small complexity; owner-only audience; EC-027 dirty discard |
+| Open questions | None blocking Security |
+| Outstanding issues | R-007 real-browser quota **blocked**; NFR-004 unmeasured; REV-IMP-002/003 optional; optional Coding REV-R-001; Security not cleared for Import; not deployed |
+| Downstream dependencies | **Security** re-verifies ADR-004 / SEC-001/003 against Import-enabled production build; do **not** start Release until Security clears |
+| Recommended next specialist | **Security** |
+| Coding remediations required | **No** |
+| Test evidence | typecheck 0; vitest **94**; Import AC filter **9**; SEC filter **10**; build 0 + CSP; see §5.3 / §16 |
+| Security cleared | **false** (Test does not clear) |
+| Release may start | **false** |

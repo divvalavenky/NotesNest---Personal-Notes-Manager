@@ -567,6 +567,39 @@ describe("Workspace Import UI (B9 / T-016)", () => {
     expect(afterDup.ok && afterDup.notes[0]?.title).toBe("Stay");
   });
 
+  it("REV-IMP-001 / AC-028 note field validation failure leaves library unchanged", async () => {
+    const user = userEvent.setup();
+    const repository = createIndexedDbNotesRepository();
+    await repository.create({
+      title: "Keep field-fail",
+      body: "safe",
+      category: null,
+      pinned: false,
+    });
+    render(<Workspace repository={repository} />);
+    await screen.findByText("Keep field-fail");
+    await uploadImportFile(
+      user,
+      exportDoc([
+        {
+          id: "field-fail-1",
+          title: "x".repeat(201),
+          body: "",
+          category: null,
+          pinned: false,
+          created_at: "2024-01-01T00:00:00.000Z",
+          updated_at: "2024-01-01T00:00:00.000Z",
+        },
+      ])
+    );
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Keep field-fail")).toBeInTheDocument();
+    const load = await createIndexedDbNotesRepository().loadLibrary();
+    expect(load.ok && load.notes).toHaveLength(1);
+    expect(load.ok && load.notes[0]?.title).toBe("Keep field-fail");
+  });
+
   it("AC-029 cancelling import leaves the library unchanged", async () => {
     const user = userEvent.setup();
     const repository = createIndexedDbNotesRepository();
